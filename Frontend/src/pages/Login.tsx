@@ -102,7 +102,7 @@ const Login = () => {
     <div className="relative bg-gradient-to-b from-[#FF8E9D] to-[#FFA48B] h-screen flex flex-col justify-center items-center overflow-hidden">
       <ToastContainer />
       <form
-        onSubmit={handleSubmit}
+        onSubmit={isLogin ? handleSubmit : handleSignupSubmit}
         className="absolute bg-white w-[70vw] h-[70%] grid grid-cols-1 md:grid-cols-2 rounded-2xl overflow-hidden text-white z-20 shadow-[-12px_12px_11px_0px_#F9546B]"
       >
         <div className="flex justify-center items-center">
