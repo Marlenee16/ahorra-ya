@@ -23,15 +23,25 @@ const signup = (data) => {
       .post(baseURL + "/auth/signup", data)
       .then((response) => {
         resolve(response.data);
-        toast.loading("Usuario creado con éxito, redirigiendo...");
+        toast.success("Usuario creado con éxito, redirigiendo...");
       })
       .catch((error) => {
-        reject(
-          error.response.data.username[0] || error.response.data.password[0]
-        );
-        toast.error(
-          "La contraseña debe tener al menos 8 caracteres, una letra mayúscula, una letra minúscula, un número y un carácter especial"
-        );
+        // Manejo de diferentes tipos de errores
+        let errorMessage = "Error al crear el usuario";
+        
+        if (error.response && error.response.data) {
+          // Manejo de errores de validación de Spring Boot
+          if (error.response.data.username && Array.isArray(error.response.data.username)) {
+            errorMessage = error.response.data.username[0];
+          } else if (error.response.data.password && Array.isArray(error.response.data.password)) {
+            errorMessage = error.response.data.password[0];
+          } else if (error.response.data.message) {
+            errorMessage = error.response.data.message;
+          }
+        }
+        
+        reject(errorMessage);
+        toast.error(errorMessage);
       });
   });
 };
