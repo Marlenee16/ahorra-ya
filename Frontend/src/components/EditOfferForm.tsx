@@ -59,7 +59,6 @@ const EditOfferForm = ({
     values.endDate = values.endDate.format("YYYY-MM-DD");
     values.priceNow = values.priceAfter;
     //Value of the category selected in the form
-    values.category = values.category; 
     values.store = idStore;
     delete values.priceAfter;
 
