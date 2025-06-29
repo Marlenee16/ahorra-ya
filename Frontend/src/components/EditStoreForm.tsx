@@ -10,8 +10,8 @@ import { getAllMunicipalitiesService } from "../api/municipalities";
 import { Department } from "../interfaces/Departments";
 import { Municipality } from "../interfaces/Municipalities";
 import { updateStoreService } from "../api/stores";
-import { getInfoStoreImage, updateImageService } from "../api/images";
-
+// En EditStoreForm.tsx
+import { handleStoreImage } from '../api/images';
 type EditStoreFormProps = {
     open: boolean;
     setOpen: React.Dispatch<React.SetStateAction<boolean>>;
@@ -20,6 +20,8 @@ type EditStoreFormProps = {
     latitude: number;
     longitude: number;
 };
+
+
 
 const EditStoreForm = ({
     open,
@@ -79,23 +81,44 @@ const EditStoreForm = ({
         option?: { label: string; value: string }
     ) => (option?.label ?? "").toLowerCase().includes(input.toLowerCase());
 
-    const handleSubmit = async (values: Store) => {
-        values.latitude = latitude;
-        values.longitude = longitude;
-        values.idStore = store.idStore;
-        try {
-            await updateStoreService(token, values);
-            const imageId = await getInfoStoreImage(token,store.idStore)
-
-            if(image) {
-                await updateImageService(token, {file: image, idImage: imageId});
+const handleSubmit = async (values: Store) => {
+    try {
+        console.log("Form values:", values);
+        
+        // Agregar coordenadas y ID de la tienda
+        const updateData = {
+            ...values,
+            latitude: latitude,
+            longitude: longitude,
+            idStore: store.idStore
+        };
+        
+        // Actualizar la tienda primero usando el servicio existente
+        await updateStoreService(token, updateData);
+        console.log("Store updated successfully");
+        
+        // Si hay nueva imagen
+        if (image) {
+            console.log("Processing new image:", image);
+            
+            try {
+                await handleStoreImage(token, store.idStore, image);
+                // No mostrar toast aquí porque handleStoreImage ya lo maneja
+            } catch (imageError) {
+                console.error("Error with image:", imageError);
+                // handleStoreImage ya muestra el toast de error
             }
-            setOpen(false);
-            window.location.reload();
-            form.resetFields();
-            setImage(null);
-        } catch (error) {}
-    };
+        }
+        
+        setOpen(false);
+        handleUpdateStores(true); // Usar esto en lugar de window.location.reload()
+        form.resetFields();
+        setImage(null);
+    } catch (error) {
+        console.error("Error updating store:", error);
+        // El toast de error ya se muestra en updateStoreService
+    }
+};
 
     return (
         <Modal

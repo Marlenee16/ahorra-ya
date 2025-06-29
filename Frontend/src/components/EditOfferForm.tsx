@@ -3,11 +3,10 @@ import { Button, DatePicker, Form, Input, Modal, Select, Upload } from "antd";
 import { getAllCategoriesService } from "../api/categories";
 import { Category } from "../interfaces/Categories";
 import { updateOffer } from "../api/offer";
-import { getInfoOfferImage, updateImageService } from "../api/images";
 import { BsUpload } from "react-icons/bs";
 import dayjs from 'dayjs';
 import customParseFormat from 'dayjs/plugin/customParseFormat';
-
+import { handleOfferImage } from '../api/images';
 dayjs.extend(customParseFormat);
 
 type EditOfferFormProps = {
@@ -52,31 +51,40 @@ const EditOfferForm = ({
     option?: { label: string; value: string }
   ) => (option?.label ?? "").toLowerCase().includes(input.toLowerCase());
 
-  const handleSubmit = async (values: any) => {
+const handleSubmit = async (values: any) => {
     values.idOffer = offer?.id;
     values.active = true;
     values.initDate = values.initDate.format("YYYY-MM-DD");
     values.endDate = values.endDate.format("YYYY-MM-DD");
     values.priceNow = values.priceAfter;
-    //Value of the category selected in the form
     values.store = idStore;
     delete values.priceAfter;
 
     try {
       await updateOffer(token, values);
+      console.log("Offer updated successfully");
 
-      const imageId = await getInfoOfferImage(token, offer.id)
-
+      // Si hay nueva imagen, usar handleOfferImage
       if (image) {
-        await updateImageService(token, { file: image, idImage: imageId });
-        handleUpdateImage(true);
+        console.log("Processing new image:", image);
+        
+        try {
+          await handleOfferImage(token, offer.id, image);
+          handleUpdateImage(true);
+        } catch (imageError) {
+          console.error("Error with image:", imageError);
+          // handleOfferImage ya muestra el toast de error
+        }
       }
 
       setOpen(false);
       handleUpdateOffers(true);
       form.resetFields();
       setImage(null);
-    } catch (error) { }
+    } catch (error) {
+      console.error("Error updating offer:", error);
+      // El toast de error ya se muestra en updateOffer
+    }
   };
 
   useEffect(() => {

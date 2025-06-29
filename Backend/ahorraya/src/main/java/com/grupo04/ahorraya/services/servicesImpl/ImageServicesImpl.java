@@ -8,6 +8,7 @@ import com.grupo04.ahorraya.models.entities.Image;
 import com.grupo04.ahorraya.models.entities.Offer;
 import com.grupo04.ahorraya.models.entities.Store;
 import com.grupo04.ahorraya.services.ImageServices;
+import jakarta.annotation.PostConstruct;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.Resource;
@@ -16,6 +17,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.File;
+import java.io.IOException;
 import java.net.MalformedURLException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -36,29 +38,78 @@ public class ImageServicesImpl implements ImageServices {
     @Autowired
     OfferRepository offerRepository;
 
-    @Value("${upload.directory}")
+
+    @Value("${app.upload.directory:uploadDirectory}")
     private String uploadDirectory;
 
-    @Override
-    public void save(MultipartFile info, UUID idStore, UUID idOffer) throws Exception {
-        String imageName = UUID.randomUUID().toString() + info.getOriginalFilename();
+    @PostConstruct
+    public void init() {
+        try {
+            // Obtener el directorio donde se ejecuta el JAR
+            String currentDir = System.getProperty("user.dir");
+            Path uploadPath = Paths.get(currentDir, uploadDirectory);
 
-        Path imagePath = Paths.get(uploadDirectory).resolve(imageName).normalize();
-        Files.copy(info.getInputStream(), imagePath, StandardCopyOption.REPLACE_EXISTING);
-
-        Store store = null;
-        Offer offer = null;
-        
-        if(idStore != null) {
-        	store = storeRepository.findByIdStore(idStore);
+            if (!Files.exists(uploadPath)) {
+                Files.createDirectories(uploadPath);
+                System.out.println("Upload directory created: " + uploadPath.toAbsolutePath());
+            } else {
+                System.out.println("Upload directory already exists: " + uploadPath.toAbsolutePath());
+            }
+        } catch (IOException e) {
+            System.err.println("Error creating upload directory: " + e.getMessage());
         }
-        if(idOffer != null) {
-        	offer = offerRepository.getByIdOffer(idOffer);
-        }
-        
-        Image image = new Image(imageName, imagePath.toString(), store, offer);
-        imageRepository.save(image);
     }
+
+    @Override
+    public void save(MultipartFile file, UUID storeId, UUID offerId) throws Exception {
+        // Crear ruta completa usando el directorio donde se ejecuta el JAR
+        String currentDir = System.getProperty("user.dir");
+        Path uploadPath = Paths.get(currentDir, uploadDirectory);
+
+        // Asegurar que el directorio existe
+        if (!Files.exists(uploadPath)) {
+            Files.createDirectories(uploadPath);
+        }
+
+        // Generar nombre único para el archivo
+        String fileName = UUID.randomUUID().toString() + "_" + file.getOriginalFilename();
+        Path filePath = uploadPath.resolve(fileName);
+
+        try {
+            // Guardar archivo
+            Files.copy(file.getInputStream(), filePath, StandardCopyOption.REPLACE_EXISTING);
+
+            // Crear entidad Image
+            Image image = new Image();
+            image.setName(fileName);
+            image.setUrl(filePath.toString());
+
+            // Asociar con store o offer usando métodos JPA estándar
+            if (storeId != null) {
+                Store store = storeRepository.findById(storeId).orElse(null);
+                if (store != null) {
+                    image.setStore(store);
+                }
+            }
+
+            if (offerId != null) {
+                Offer offer = offerRepository.findById(offerId).orElse(null);
+                if (offer != null) {
+                    image.setOffer(offer);
+                }
+            }
+
+            // Guardar en base de datos
+            imageRepository.save(image);
+            System.out.println("Image saved successfully: " + fileName + " at " + filePath.toAbsolutePath());
+
+        } catch (IOException e) {
+            System.err.println("Error saving file: " + e.getMessage());
+            throw new Exception("Error saving image file", e);
+        }
+    }
+
+
 
     @Override
     public void delete(UUID id) {
@@ -182,18 +233,18 @@ public class ImageServicesImpl implements ImageServices {
 
     @Override
     public Resource getImageByStore(Store store) {
-    	List<Image> imageName =  imageRepository.findAllByStore(store);
-    	if(!imageName.isEmpty())
-    		return getImage(imageName.get(0).getName());
-    	return null;
+        List<Image> imageName =  imageRepository.findAllByStore(store);
+        if(!imageName.isEmpty())
+            return getImage(imageName.get(0).getName());
+        return null;
     }
 
     @Override
     public Resource getImageByOffer(Offer offer) {
-    	List<Image> imageName =  imageRepository.findAllByOffer(offer);
-    	if(!imageName.isEmpty())
-    		return getImage(imageName.get(0).getName());
-    	return null;
+        List<Image> imageName =  imageRepository.findAllByOffer(offer);
+        if(!imageName.isEmpty())
+            return getImage(imageName.get(0).getName());
+        return null;
     }
 
     @Override
