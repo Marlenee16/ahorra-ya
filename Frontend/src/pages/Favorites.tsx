@@ -15,7 +15,8 @@ const Favorites = () => {
   const [selectedStore, setSelectedStore] = useState(null);
   const [updateStores, setUpdateStores] = useState(false);
 
-  const [destination, setDestination] = useState(null); // Coordenadas del destino
+  // Cambiar el tipo de destination para que coincida con lo que espera StoreOffers
+  const [, setDestination] = useState<[number, number] | null>(null);
 
   //Set selected store and open drawer
   const handleMarkerClick = (store: any) => {
@@ -50,7 +51,7 @@ const Favorites = () => {
         </div>
         <Content className="flex gap-8 p-8 flex-wrap">
           {stores.map((store) => (
-            <div onClick={() => handleMarkerClick(store)}>
+            <div key={store.idStore} onClick={() => handleMarkerClick(store)}>
               <StoreCard
                 key={store.idStore}
                 id={store.idStore}
@@ -69,10 +70,11 @@ const Favorites = () => {
           store={selectedStore}
           handleUpdateStores={setUpdateStores}
           showMapButton={true}
-          setDestination={setDestination} // Pasa la función aquí
+          setDestination={setDestination}
         />
       </Layout>
     </Layout>
   );
 };
+
 export default Favorites;

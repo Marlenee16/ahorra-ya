@@ -16,13 +16,17 @@ import {
   deleteFavoriteService,
   getOneFavoriteService,
 } from "../api/favorites";
-import { useNavigate } from "react-router-dom";
+//import { useNavigate } from "react-router-dom";
 import { getStoreImage } from "../api/images";
 import "../assets/style/AntDesignCustom.css";
 import { SlOptions } from "react-icons/sl";
 import { AiOutlineEdit } from "react-icons/ai";
 import { deleteStore } from "../api/stores";
 import EditStoreForm from "./EditStoreForm";
+
+/**
+ * @typedef {function([number, number]): void} SetDestinationFunction
+ */
 
 const StoreOffers = ({
   visible,
@@ -33,7 +37,7 @@ const StoreOffers = ({
   setDestination, // Recibe la función para actualizar el destino
 }) => {
   const token = localStorage.getItem("token");
-  const navigate = useNavigate();
+  //const navigate = useNavigate();
   const [offersData, setOffersData] = useState([]);
   const [openOfferForm, setOpenOfferForm] = useState(false);
   const [updateOffers, setUpdateOffers] = useState();
@@ -79,11 +83,11 @@ const StoreOffers = ({
   };
 
   //Open map with store location
-  const handleMapLocation = () => {
+  /*const handleMapLocation = () => {
     navigate("/map", {
       state: { location: `${store.latitude}, ${store.longuitude}` },
     });
-  };
+  };*/
 
   //Delete store
   const handleOk = async () => {
@@ -212,7 +216,9 @@ const StoreOffers = ({
   };
 
   const handleRouteToStore = () => {
-    setDestination([store.latitude, store.longuitude]); // Actualiza el destino
+    if (setDestination && typeof setDestination === 'function') {
+      setDestination([store.latitude, store.longuitude]); // Actualiza el destino
+    }
     onClose(); // Cierra el drawer
   };
 
@@ -287,6 +293,11 @@ const StoreOffers = ({
       </Modal>
     </>
   );
+};
+
+// Agregar valores por defecto usando defaultProps
+StoreOffers.defaultProps = {
+  setDestination: null,
 };
 
 export default StoreOffers;

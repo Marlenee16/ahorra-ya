@@ -16,6 +16,7 @@
     "axios": "^1.7.2",
     "dayjs": "^1.11.11",
     "leaflet": "^1.9.4",
+    "lucide-react": "^0.525.0",
     "leaflet-geometryutil": "^0.10.3",
     "leaflet-routing-machine": "^3.2.12",
     "leaflet.heat": "^0.2.0",
@@ -54,6 +55,7 @@
     ]
   },
   "devDependencies": {
+    "@types/leaflet": "^1.9.19",
     "tailwindcss": "^3.4.3"
   },
   "packageManager": "pnpm@10.11.1+sha512.e519b9f7639869dc8d5c3c5dfef73b3f091094b0a006d7317353c72b124e80e1afd429732e28705ad6bfa1ee879c1fce46c128ccebd3192101f43dd67c667912"

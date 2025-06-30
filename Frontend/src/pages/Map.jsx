@@ -76,8 +76,8 @@ function AddStore({ setOpen, position, setPosition, setUserPosition }) {
 
 const MapComponent = ({ position, zoom, destination }) => {
   const map = useMap();
-  const [routes, setRoutes] = useState([]);
-  const [activeTab, setActiveTab] = useState(0);
+  const [, setRoutes] = useState([]);
+  //const [activeTab, setActiveTab] = useState(0);
   const routingControl = useRef();
 
   useEffect(() => {
@@ -118,7 +118,7 @@ const MapComponent = ({ position, zoom, destination }) => {
     if (position) {
       map.flyTo(position, zoom);
     }
-  }, [position, zoom]);
+  }, [position, zoom, map]);
 
   return null;
 };
