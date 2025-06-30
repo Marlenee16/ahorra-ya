@@ -13,8 +13,9 @@ const Favorites = () => {
 
   const [drawerVisible, setDrawerVisible] = useState(false);
   const [selectedStore, setSelectedStore] = useState(null);
-  
   const [updateStores, setUpdateStores] = useState(false);
+
+  const [destination, setDestination] = useState(null); // Coordenadas del destino
 
   //Set selected store and open drawer
   const handleMarkerClick = (store: any) => {
@@ -68,6 +69,7 @@ const Favorites = () => {
           store={selectedStore}
           handleUpdateStores={setUpdateStores}
           showMapButton={true}
+          setDestination={setDestination} // Pasa la función aquí
         />
       </Layout>
     </Layout>

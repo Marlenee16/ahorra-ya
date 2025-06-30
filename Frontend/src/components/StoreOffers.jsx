@@ -30,6 +30,7 @@ const StoreOffers = ({
   store,
   handleUpdateStores,
   showMapButton,
+  setDestination, // Recibe la función para actualizar el destino
 }) => {
   const token = localStorage.getItem("token");
   const navigate = useNavigate();
@@ -210,6 +211,11 @@ const StoreOffers = ({
     );
   };
 
+  const handleRouteToStore = () => {
+    setDestination([store.latitude, store.longuitude]); // Actualiza el destino
+    onClose(); // Cierra el drawer
+  };
+
   return (
     <>
       <AddOfferForm
@@ -229,10 +235,10 @@ const StoreOffers = ({
         <div className="flex justify-between items-center gap-5 pb-5">
           {showMapButton && (
             <Button
-              onClick={handleMapLocation}
+              onClick={handleRouteToStore} // Llama a la función de enrutamiento
               className="bg-pink text-white flex items-center gap-3"
             >
-              <FaLocationArrow size={20} /> Ver en el mapa
+              <FaLocationArrow size={20} /> Enrutar a esta tienda
             </Button>
           )}
           <Button

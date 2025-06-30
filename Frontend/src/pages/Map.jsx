@@ -13,7 +13,7 @@ import {
 import { Icon } from "leaflet";
 import OrangePin from "../assets/OrangePin.png";
 import BluePin from "../assets/BluePin.png";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import AddStoreForm from "../components/AddStoreForm";
 import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
@@ -21,6 +21,9 @@ import { getAllStoresService } from "../api/stores";
 import StoreOffers from "../components/StoreOffers";
 import { FaSearch } from "react-icons/fa";
 import { useLocation } from "react-router-dom";
+import L from "leaflet";
+import "leaflet-routing-machine";
+import "./Map.css";
 
 //Selected location icon
 const icon = new Icon({
@@ -35,33 +38,88 @@ const storeIcon = new Icon({
 });
 
 //Select spot in map to add store
-function AddStore({ setOpen, position, setPosition }) {
+function AddStore({ setOpen, position, setPosition, setUserPosition }) {
   useMapEvents({
     click(e) {
       setPosition(e.latlng);
     },
   });
+
+  // Nueva función para fijar la ubicación del usuario
+  const fixUserLocation = () => {
+    if (position) {
+      setUserPosition([position.lat, position.lng]);
+    }
+  };
+
   return position === null ? null : (
     <Marker position={position} icon={icon}>
       <Popup>
-        <button
-          onClick={() => setOpen(true)}
-          className="bg-green-500 p-3 rounded-md text-white shadow-md border-2 border-green-400"
-        >
-          Agregar tienda
-        </button>
+        <div className="flex flex-col gap-2">
+          <button
+            onClick={() => setOpen(true)}
+            className="bg-green-500 p-3 rounded-md text-white shadow-md border-2 border-green-400"
+          >
+            Agregar tienda
+          </button>
+          <button
+            onClick={fixUserLocation}
+            className="bg-red-500 p-3 rounded-md text-white shadow-md border-2 border-red-400"
+          >
+            Fijar ubicación
+          </button>
+        </div>
       </Popup>
     </Marker>
   );
 }
 
-const MapComponent = ({ position, zoom }) => {
+const MapComponent = ({ position, zoom, destination }) => {
   const map = useMap();
+  const [routes, setRoutes] = useState([]);
+  const [activeTab, setActiveTab] = useState(0);
+  const routingControl = useRef();
+
+  useEffect(() => {
+    if (destination && position) {
+      routingControl.current = L.Routing.control({
+        waypoints: [
+          L.latLng(position[0], position[1]), // <-- Ahora es userPosition si existe
+          L.latLng(destination[0], destination[1]),
+        ],
+        routeWhileDragging: true,
+        createMarker: () => null,
+      }).addTo(map);
+
+      routingControl.current.on("routesfound", (e) => {
+        setRoutes(e.routes);
+      });
+
+      const itineraryContainer = routingControl.current.getContainer();
+      itineraryContainer.addEventListener("scroll", (e) => {
+        e.stopPropagation();
+        return false;
+      });
+      itineraryContainer.addEventListener("wheel", (e) => {
+        e.stopPropagation();
+        return false;
+      });
+
+      return () => {
+        map.removeControl(routingControl.current);
+        routingControl.current = null;
+      };
+    } else {
+      routingControl.current = null;
+    }
+  }, [position, destination, map]);
+
   useEffect(() => {
     if (position) {
       map.flyTo(position, zoom);
     }
-  }, [position, map, zoom]);
+  }, [position, zoom]);
+
   return null;
 };
 
@@ -69,7 +127,9 @@ const Map = () => {
   const state = useLocation().state;
   const token = localStorage.getItem("token");
 
-  const [position, setPosition] = useState([13.7035233, -89.2116845]);
+  const [position, setPosition] = useState([13.7035233, -89.2116845]); // Posición inicial
+  const [userPosition, setUserPosition] = useState(null); // Posición del usuario en tiempo real
+  const [destination, setDestination] = useState(null); // Coordenadas del destino
   const [openStoreForm, setOpenStoreForm] = useState(false);
   const [selectedPosition, setSelectedPosition] = useState(position);
   const [stores, setStores] = useState([]);
@@ -95,16 +155,45 @@ const Map = () => {
     // eslint-disable-next-line
   }, [updateStores]);
 
-  //Get store location from url or user location
+  // Obtener la posición inicial y rastrear la posición en tiempo real
   useEffect(() => {
     if (state?.location) {
       const [lat, lng] = state.location.split(",");
       setPosition([lat, lng]);
       setZoom(16);
     } else {
-      navigator.geolocation.getCurrentPosition((position) => {
-        setPosition([position.coords.latitude, position.coords.longitude]);
-      });
+      // Obtener la posición inicial con alta precisión
+      navigator.geolocation.getCurrentPosition(
+        (position) => {
+          const { latitude, longitude } = position.coords;
+          setPosition([latitude, longitude]); // Actualiza la posición inicial
+          setUserPosition([latitude, longitude]); // Actualiza la posición del usuario
+        },
+        (error) => {
+          console.error("Error obteniendo la posición:", error);
+          alert(
+            "No se pudo obtener tu ubicación. Por favor, verifica los permisos."
+          );
+        },
+        { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 } // Configuración para mayor precisión
+      );
+
+      // Rastrear la posición en tiempo real con alta precisión
+      const watcher = navigator.geolocation.watchPosition(
+        (position) => {
+          const { latitude, longitude } = position.coords;
+          setUserPosition([latitude, longitude]); // Actualiza la posición en tiempo real
+        },
+        (error) => {
+          console.error("Error rastreando la posición:", error);
+        },
+        { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 } // Configuración para mayor precisión
+      );
+
+      // Limpia el watcher al desmontar el componente
+      return () => {
+        navigator.geolocation.clearWatch(watcher);
+      };
     }
     // eslint-disable-next-line
   }, []);
@@ -130,6 +219,11 @@ const Map = () => {
       setPosition([data[0].lat, data[0].lon]);
       setZoom(16);
     }
+  };
+
+  // Limpia la ruta seleccionada
+  const clearRoute = () => {
+    setDestination(null); // Elimina la ruta seleccionada
   };
 
   return (
@@ -161,11 +255,16 @@ const Map = () => {
             attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
             url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
           />
-          <MapComponent position={position} zoom={zoom} />
+          <MapComponent
+            position={userPosition || position} // Usa userPosition si existe, sino la posición inicial
+            zoom={zoom}
+            destination={destination}
+          />
           <AddStore
             setOpen={setOpenStoreForm}
             setPosition={setSelectedPosition}
             position={selectedPosition}
+            setUserPosition={setUserPosition} // <-- Añade esto
           />
           {stores.map((store) => (
             <Marker
@@ -182,8 +281,24 @@ const Map = () => {
             onClose={closeDrawer}
             store={selectedStore}
             handleUpdateStores={setUpdateStores}
-            showMapButton={false}
+            showMapButton={true} // Asegúrate de que esta propiedad esté configurada
+            setDestination={setDestination} // Pasa la función setDestination aquí
           />
+          {/* Marker para la posición del usuario */}
+          {userPosition && (
+            <Marker position={userPosition} icon={icon}>
+              <Popup>Tu posición actual</Popup>
+            </Marker>
+          )}
+          {/* Botón para limpiar la ruta */}
+          <div className="absolute bottom-5 left-5 z-[500]">
+            <button
+              className="bg-red-500 text-white p-3 rounded-md shadow-md"
+              onClick={clearRoute}
+            >
+              Limpiar Ruta
+            </button>
+          </div>
         </MapContainer>
       </Layout>
     </Layout>
