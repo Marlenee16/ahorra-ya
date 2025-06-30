@@ -270,14 +270,22 @@ const NearbyFilter: React.FC<NearbyFilterProps> = ({ visible, onClose, items, on
   }, [userLocation, validItems, radius, getCoordinates]);
 
   // Optimización: Reset de estado cuando se abre
-  useEffect(() => {
-    if (visible) {
-      setMapLoaded(false);
-      // Delay para permitir que el modal se abra primero
-      const timer = setTimeout(() => setMapLoaded(true), 100);
-      return () => clearTimeout(timer);
+useEffect(() => {
+  if (visible && mapRef.current) {
+    const resizeObserver = new ResizeObserver(() => {
+      if (mapRef.current) {
+        mapRef.current.invalidateSize();
+      }
+    });
+    
+    const mapContainer = document.querySelector('.leaflet-container');
+    if (mapContainer) {
+      resizeObserver.observe(mapContainer);
     }
-  }, [visible]);
+    
+    return () => resizeObserver.disconnect();
+  }
+}, [visible]);
 
   const itemLabel = type === 'stores' ? 'tiendas' : 'ofertas';
 
@@ -286,8 +294,14 @@ const NearbyFilter: React.FC<NearbyFilterProps> = ({ visible, onClose, items, on
       title={`Filtrar ${itemLabel} por cercanía`}
       open={visible}
       onCancel={handleClose}
-      width={800}
+      width={1280} //800
       destroyOnClose={true} // Volver a true para limpiar memoria
+            // Agregar esta propiedad para controlar la altura total del modal
+      style={{ top: 60 }} // 20 Opcional: ajustar posición vertical
+      bodyStyle={{ 
+        height: '720px', // Altura del contenido del modal
+        padding: '16px' 
+      }}
       footer={[
         <Button key="cancel" onClick={handleClose}>
           Cancelar
@@ -333,7 +347,7 @@ const NearbyFilter: React.FC<NearbyFilterProps> = ({ visible, onClose, items, on
 
         <div 
           style={{ 
-            height: '400px', 
+            height: '600px', //400px 
             width: '100%',
             border: '1px solid #ddd',
             borderRadius: '4px',
@@ -348,19 +362,23 @@ const NearbyFilter: React.FC<NearbyFilterProps> = ({ visible, onClose, items, on
           )}
           
           {visible && (
-            <MapContainer 
-              center={mapCenter} 
-              zoom={13} 
-              style={{ height: '100%', width: '100%' }}
-              zoomControl={true}
-              attributionControl={false} // Quitar para mejor rendimiento
-              scrollWheelZoom={true}
-              ref={(map) => {
-                if (map) {
-                  mapRef.current = map;
-                  setMapLoaded(true);
-                }
-              }}
+              <MapContainer 
+                center={mapCenter} 
+                zoom={13} 
+                style={{ height: '100%', width: '100%' }}
+                zoomControl={true}
+                attributionControl={false} // Quitar para mejor rendimiento
+                scrollWheelZoom={true}
+                ref={(map) => {
+                  if (map) {
+                    mapRef.current = map;
+                    // Invalidar tamaño después de que el mapa se monte
+                    setTimeout(() => {
+                      map.invalidateSize();
+                      setMapLoaded(true);
+                    }, 100);
+                  }
+                }}
               // Optimizaciones adicionales
               preferCanvas={false}
               zoomSnap={1}
