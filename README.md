@@ -20,6 +20,7 @@ Este proyecto está construido utilizando un conjunto de tecnologías modernas p
 ## Características Principales
 
 - **Mapa Interactivo**: Visualiza tiendas y ofertas en un mapa fácil de navegar, mejorando la experiencia de descubrimiento de usuarios.
+- **Mapa Interactivo Avanzado**: Renderizado cartográfico fluido que integra previsualizaciones multimedia (pop-ups con imágenes), optimización de visualización masiva mediante agrupación (*Clustering*) y mapas de densidad comercial (*Heatmaps*) para identificar sectores con mayor concentración de ofertas.
 - **Autenticación y Autorización**: Sistema seguro para la gestión de usuarios, permitiendo acceso controlado a las funciones de la aplicación.
-- **Gestión de Contenido**: Los administradores pueden moderar las tiendas y ofertas registradas para asegurar la calidad de la información.
+- **Gestión de Contenido Participativo**: Panel de moderación que permite mantener la calidad, veracidad y vigencia de la información cartográfica y multimedia reportada de forma colaborativa por la comunidad.
 
