@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Button, Drawer, Space, Popover, Modal } from "antd";
+import { Button, Drawer, Space, Popover, Modal, Rate } from "antd";
 import { IoIosLink } from "react-icons/io";
 import { FiPhone, FiUser } from "react-icons/fi";
 import { AiOutlineMail } from "react-icons/ai";
@@ -21,7 +21,7 @@ import { getStoreImage } from "../api/images";
 import "../assets/style/AntDesignCustom.css";
 import { SlOptions } from "react-icons/sl";
 import { AiOutlineEdit } from "react-icons/ai";
-import { deleteStore } from "../api/stores";
+import { deleteStore, rateStoreService } from "../api/stores";
 import EditStoreForm from "./EditStoreForm";
 
 /**
@@ -45,6 +45,17 @@ const StoreOffers = ({
   const [image, setImage] = useState();
   const [open, setOpen] = useState(false);
   const [openEditForm, setOpenEditForm] = useState(false);
+  const [userRating, setUserRating] = useState(0);
+
+  const handleRateStore = async (value) => {
+    try {
+      await rateStoreService(token, store.idStore, value);
+      setUserRating(value);
+      if (handleUpdateStores) {
+        handleUpdateStores(true);
+      }
+    } catch (error) {}
+  };
 
   const fetchImage = async () => {
     try {
@@ -169,6 +180,7 @@ const StoreOffers = ({
     if (store) {
       getOfferByStore(token, store.idStore).then((data) => setOffersData(data));
       handleVerifyFavorite();
+      setUserRating(store.userRating || 0);
       setUpdateOffers(false);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -258,6 +270,25 @@ const StoreOffers = ({
         <hr />
         <Image className="" src={image} alt={store?.name} />
         <p className="text-black py-5">{store?.description}</p>
+
+        <div className="flex flex-col gap-3 pb-6 bg-gray-50 dark:bg-gray-800 p-4 rounded-lg mb-5 border border-gray-100">
+          <div className="flex items-center gap-2">
+            <span className="font-bold text-gray-700">Calificación promedio:</span>
+            <Rate disabled allowHalf value={store?.averageRating || 0} style={{ fontSize: 18 }} />
+            <span className="text-sm font-semibold text-gray-500">
+              {store?.averageRating ? `(${store.averageRating.toFixed(1)} / 5)` : "(Sin calificar)"}
+            </span>
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="font-bold text-gray-700">Tu calificación:</span>
+            <Rate 
+              value={userRating} 
+              onChange={handleRateStore} 
+              style={{ fontSize: 18 }} 
+            />
+          </div>
+        </div>
+
         <p className="pb-5 flex items-center ">
           <LuMapPin className="mr-2" />
           <span className="font-bold">Dirección:</span>

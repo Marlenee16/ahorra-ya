@@ -6,6 +6,7 @@ import com.grupo04.ahorraya.models.dtos.StoreUpdateDTO;
 import com.grupo04.ahorraya.models.entities.Offer;
 import com.grupo04.ahorraya.models.entities.Store;
 
+import com.grupo04.ahorraya.models.entities.User;
 import java.util.List;
 import java.util.UUID;
 
@@ -22,5 +23,6 @@ public interface StoreServices {
     List<Store> getAllStores();
     List<Offer> getOffersByStore(UUID idStore);
     List<Offer> getOffersActiveAndByStore(UUID idStore, Boolean active);
+    void rateStore(UUID idStore, User user, Integer rating) throws Exception;
 
 }

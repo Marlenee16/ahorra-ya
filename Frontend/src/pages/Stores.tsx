@@ -189,6 +189,7 @@ const Stores = () => {
                   department={store.departament}
                   municipality={store.municipality}
                   address={store.direction}
+                  averageRating={store.averageRating}
                 />
               </div>
             ))}

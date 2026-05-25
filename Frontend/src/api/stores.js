@@ -138,4 +138,24 @@ const updateStoreService = (token, data) => {
   });
 };
 
-export { createStoreService, getAllStoresService, getStoresByNameService, getStoresByDepartmentService, getStoresByMunicipalityService, deleteStore, updateStoreService  };
+const rateStoreService = (token, idStore, rating) => {
+  return new Promise((resolve, reject) => {
+    const config = {
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    };
+    axios
+      .post(`${baseURL}/store/${idStore}/rate?rating=${rating}`, {}, config)
+      .then((response) => {
+        resolve(response.data.message);
+        toast.success("¡Calificación guardada!");
+      })
+      .catch((error) => {
+        reject(error.response.data.message);
+        toast.error(error.response.data.message);
+      });
+  });
+};
+
+export { createStoreService, getAllStoresService, getStoresByNameService, getStoresByDepartmentService, getStoresByMunicipalityService, deleteStore, updateStoreService, rateStoreService };

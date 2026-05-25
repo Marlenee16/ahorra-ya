@@ -3,6 +3,7 @@ package com.grupo04.ahorraya.services.servicesImpl;
 import com.grupo04.ahorraya.Repository.FavoriteRepository;
 import com.grupo04.ahorraya.Repository.StoreRepository;
 import com.grupo04.ahorraya.Repository.UserRepository;
+import com.grupo04.ahorraya.Repository.StoreRatingRepository;
 import com.grupo04.ahorraya.models.dtos.FavoriteDTO;
 import com.grupo04.ahorraya.models.entities.Favorite;
 import com.grupo04.ahorraya.models.entities.Store;
@@ -25,6 +26,9 @@ public class FavoriteServicesImpl implements FavoriteServices {
 
     @Autowired
     StoreRepository storeRepository;
+
+    @Autowired
+    StoreRatingRepository storeRatingRepository;
 
     @Override
     public void addFavorite(UUID storeId, UUID userId) {
@@ -50,9 +54,19 @@ public class FavoriteServicesImpl implements FavoriteServices {
 
     @Override
     public List<Store> getFavorites(UUID userId) {
+        User user = userRepository.findByIdUser(userId);
         return favoriteRepository.findAll().stream().map(favorite -> {
             if (favorite.getUser().getIdUser().equals(userId)) {
-                return favorite.getStore();
+                Store store = favorite.getStore();
+                if (store != null) {
+                    Double avg = storeRatingRepository.getAverageRatingForStore(store);
+                    store.setAverageRating(avg != null ? avg : 0.0);
+                    if (user != null) {
+                        storeRatingRepository.findByUserAndStore(user, store)
+                            .ifPresent(r -> store.setUserRating(r.getRating()));
+                    }
+                }
+                return store;
             }
             return null;
         }).toList();

@@ -11,4 +11,6 @@ export interface Store {
   website: string | undefined;
   phone: string | undefined;
   email: string | undefined;
+  averageRating?: number;
+  userRating?: number | null;
 }

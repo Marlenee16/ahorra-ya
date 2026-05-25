@@ -188,4 +188,23 @@ public class StoreController {
         }
     }
 
+    @PostMapping("/{id}/rate")
+    public ResponseEntity<?> rateStore(@PathVariable("id") UUID idStore, @RequestParam("rating") Integer rating) {
+        User userFound = userService.findUserAuthenticated();
+        if (userFound == null)
+            return new ResponseEntity<>(new MessageDTO("User not authenticated"), HttpStatus.NOT_FOUND);
+
+        if (rating < 1 || rating > 5) {
+            return new ResponseEntity<>(new MessageDTO("Rating must be between 1 and 5"), HttpStatus.BAD_REQUEST);
+        }
+
+        try {
+            storeService.rateStore(idStore, userFound, rating);
+            return new ResponseEntity<>(new MessageDTO("Rating saved successfully"), HttpStatus.OK);
+        } catch (Exception e) {
+            e.printStackTrace();
+            return new ResponseEntity<>(new MessageDTO("Internal Server Error"), HttpStatus.INTERNAL_SERVER_ERROR);
+        }
+    }
+
 }

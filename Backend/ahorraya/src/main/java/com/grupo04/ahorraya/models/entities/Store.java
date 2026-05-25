@@ -65,6 +65,12 @@ public class Store {
     @JsonIgnore
     private List<Image> images;
 
+    @Transient
+    private Double averageRating = 0.0;
+
+    @Transient
+    private Integer userRating = null;
+
 
 
     public Store(String name, String description, Double latitude, Double longuitude , Departament departament,
