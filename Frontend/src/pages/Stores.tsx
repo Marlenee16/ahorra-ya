@@ -51,7 +51,7 @@ const Stores = () => {
 
   const closeDrawer = () => {
     setDrawerVisible(false);
-    setSelectedStore(null);
+
   };
 
   const handleGetAllStores = async () => {
