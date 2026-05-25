@@ -247,7 +247,7 @@ const Map = () => {
   };
 
   return (
-    <Layout className="min-h-screen flex flex-row text-bg-dark-blue dark:text-white">
+    <Layout className="min-h-screen flex w-full flex-col md:flex-row text-bg-dark-blue dark:text-white">
       <ToastContainer />
       <AddStoreForm
         open={openStoreForm}
@@ -257,7 +257,7 @@ const Map = () => {
         longitude={selectedPosition.lng}
       />
       <SideMenu />
-      <Layout className="ml-52">
+      <Layout className="w-full pl-0 md:pl-64">
         <MapContainer center={position} zoom={zoom} style={{ height: "100vh" }}>
           <div className="absolute z-[500] mt-5 ml-20 w-10/12 flex gap-4">
             <Input

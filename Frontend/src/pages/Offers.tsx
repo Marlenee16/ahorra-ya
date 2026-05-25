@@ -56,10 +56,10 @@ const Offers = () => {
   }, []);
 
   return (
-    <Layout className="min-h-screen flex flex-row text-bg-dark-blue dark:text-white">
+    <Layout className="min-h-screen w-full flex flex-col md:flex-row text-bg-dark-blue dark:text-white">
       <SideMenu />
-      <Layout className="ml-52">
-        <div className="bg-white dark:bg-gray-800 p-6">
+      <Layout className="w-full pl-0 md:pl-64">
+        <div className="bg-white dark:bg-gray-800 p-6 pl-20 md:pl-6">
           <p className="text-xl">Ofertas</p>
         </div>
         <Content className="flex flex-col gap-4 p-8">
