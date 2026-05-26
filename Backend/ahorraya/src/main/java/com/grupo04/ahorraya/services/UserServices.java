@@ -3,6 +3,7 @@ package com.grupo04.ahorraya.services;
 import com.grupo04.ahorraya.models.dtos.ChangePasswordDTO;
 import com.grupo04.ahorraya.models.dtos.LoginDTO;
 import com.grupo04.ahorraya.models.dtos.RegisterDTO;
+import com.grupo04.ahorraya.models.dtos.UserProfileDTO;
 import com.grupo04.ahorraya.models.entities.Token;
 import com.grupo04.ahorraya.models.entities.User;
 
@@ -20,5 +21,6 @@ public interface UserServices {
     void toggleToken(User user);
     User findUserAuthenticated();
     User findByUsername(String email);
+    UserProfileDTO getUserProfile(User user);
 
 }

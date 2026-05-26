@@ -2,6 +2,7 @@ package com.grupo04.ahorraya.services;
 
 import com.grupo04.ahorraya.models.dtos.RegisterDTO;
 import com.grupo04.ahorraya.models.dtos.StoreDTO;
+import com.grupo04.ahorraya.models.dtos.StoreHeatmapDTO;
 import com.grupo04.ahorraya.models.dtos.StoreUpdateDTO;
 import com.grupo04.ahorraya.models.entities.Offer;
 import com.grupo04.ahorraya.models.entities.Store;
@@ -20,6 +21,7 @@ public interface StoreServices {
     List<Store> getStoreByDepartment(String department);
     List<Store> getStoreByMunicipality(String municipality);
     List<Store> getAllStores();
+    List<StoreHeatmapDTO> getHeatmapData();
     List<Offer> getOffersByStore(UUID idStore);
     List<Offer> getOffersActiveAndByStore(UUID idStore, Boolean active);
 

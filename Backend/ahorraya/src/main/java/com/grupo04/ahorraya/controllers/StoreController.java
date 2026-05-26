@@ -188,4 +188,18 @@ public class StoreController {
         }
     }
 
+    @GetMapping("/heatmap")
+    public ResponseEntity<?> getHeatmap() {
+        User userFound = userService.findUserAuthenticated();
+        if (userFound == null)
+            return new ResponseEntity<>(new MessageDTO("User not authenticated"), HttpStatus.NOT_FOUND);
+
+        try {
+            return new ResponseEntity<>(storeService.getHeatmapData(), HttpStatus.OK);
+        } catch (Exception e) {
+            e.printStackTrace();
+            return new ResponseEntity<>(new MessageDTO("Internal Server Error"), HttpStatus.INTERNAL_SERVER_ERROR);
+        }
+    }
+
 }
