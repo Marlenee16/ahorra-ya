@@ -1,10 +1,12 @@
 package com.grupo04.ahorraya.services.servicesImpl;
 
+import com.grupo04.ahorraya.Repository.FavoriteRepository;
 import com.grupo04.ahorraya.Repository.TokenRepository;
 import com.grupo04.ahorraya.Repository.UserRepository;
 import com.grupo04.ahorraya.models.dtos.ChangePasswordDTO;
 import com.grupo04.ahorraya.models.dtos.LoginDTO;
 import com.grupo04.ahorraya.models.dtos.RegisterDTO;
+import com.grupo04.ahorraya.models.dtos.UserProfileDTO;
 import com.grupo04.ahorraya.models.entities.Token;
 import com.grupo04.ahorraya.models.entities.User;
 import com.grupo04.ahorraya.services.UserServices;
@@ -33,6 +35,9 @@ public class UserServicesImpl implements UserServices {
 
     @Autowired
     private TokenRepository tokenRepository;
+
+    @Autowired
+    private FavoriteRepository favoriteRepository;
 
     @Override
     @Transactional(rollbackOn = Exception.class)
@@ -154,6 +159,14 @@ public class UserServicesImpl implements UserServices {
         String username = SecurityContextHolder.getContext().getAuthentication().getName();
 
         return userRepository.findByUsername(username);
+    }
+
+    @Override
+    public UserProfileDTO getUserProfile(User user) {
+        long favoritosCount = favoriteRepository.countByUser(user);
+        // TODO: reemplazar 0 por reviewRepository.countByUser(user) cuando se implemente issue #7
+        long resenasCount = 0;
+        return new UserProfileDTO(user.getUsername(), favoritosCount, resenasCount);
     }
 
     @Override
