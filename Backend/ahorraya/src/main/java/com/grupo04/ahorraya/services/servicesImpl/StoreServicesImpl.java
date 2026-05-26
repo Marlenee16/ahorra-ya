@@ -1,12 +1,15 @@
 package com.grupo04.ahorraya.services.servicesImpl;
 
 import com.grupo04.ahorraya.Repository.DepartamentRepository;
+import com.grupo04.ahorraya.Repository.ImageRepository;
 import com.grupo04.ahorraya.Repository.MunicipalityRepository;
 import com.grupo04.ahorraya.Repository.OfferRepository;
 import com.grupo04.ahorraya.Repository.StoreRepository;
 import com.grupo04.ahorraya.models.dtos.StoreDTO;
+import com.grupo04.ahorraya.models.dtos.StoreMapDTO;
 import com.grupo04.ahorraya.models.dtos.StoreUpdateDTO;
 import com.grupo04.ahorraya.models.entities.Departament;
+import com.grupo04.ahorraya.models.entities.Image;
 import com.grupo04.ahorraya.models.entities.Municipality;
 import com.grupo04.ahorraya.models.entities.Offer;
 import com.grupo04.ahorraya.models.entities.Store;
@@ -31,6 +34,9 @@ public class StoreServicesImpl implements StoreServices {
 
     @Autowired
     private DepartamentRepository departamentRepository;
+
+    @Autowired
+    private ImageRepository imageRepository;
 
     @Override
     @Transactional(rollbackOn = Exception.class)
@@ -122,6 +128,21 @@ public class StoreServicesImpl implements StoreServices {
     @Override
     public List<Store> getAllStores() {
         return storeRepository.findAll();
+    }
+
+    @Override
+    public List<StoreMapDTO> getStoresForMap() {
+        return storeRepository.findAll().stream().map(store -> {
+            List<Image> images = imageRepository.findAllByStore(store);
+            String imageUrl = images.isEmpty() ? null : images.get(0).getUrl();
+            return new StoreMapDTO(
+                    store.getIdStore(),
+                    store.getName(),
+                    store.getLatitude(),
+                    store.getLonguitude(),
+                    imageUrl
+            );
+        }).toList();
     }
 
     @Override
