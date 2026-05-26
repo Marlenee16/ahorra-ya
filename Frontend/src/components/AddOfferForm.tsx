@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Button, DatePicker, Form, Input, Modal, Select, Upload } from "antd";
+import { Button, DatePicker, Form, Input, Modal, Select, Upload} from "antd";
 import { getAllCategoriesService } from "../api/categories";
 import { Category } from "../interfaces/Categories";
 import { createOfferService } from "../api/offer";
@@ -50,17 +50,29 @@ const AddOfferForm = ({
     values.endDate = values.priceNow.format("YYYY-MM-DD");
     values.priceNow = values.priceAfter;
     delete values.priceAfter;
+try {
+      // 1. Guardamos la oferta (gracias a nuestro cambio en offer.js, esto ahora devuelve el objeto completo)
+      const response = await createOfferService(token, values);
+      
+      // 2. Extraemos el ID numérico limpio
+      const cleanId = response?.idOffer || response?.id || response;
 
-    try {
-      const offerID = await createOfferService(token, values);
-      if (image) {
-        await createImageService(token, { file: image, offer: offerID });
+      // 3. Empaquetamos y enviamos la foto en el formato correcto (FormData)
+      if (image && cleanId) {
+        const formData = new FormData();
+        formData.append("file", image);
+        formData.append("offer", cleanId.toString());
+        
+        await createImageService(token, formData);
       }
+      
       setOpen(false);
       handleUpdateOffers(true);
       form.resetFields();
       setImage(null);
-    } catch (error) {}
+    } catch (error) {
+      console.error("Error al guardar la oferta:", error);
+    }
   };
 
   return (

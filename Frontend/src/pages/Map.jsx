@@ -77,41 +77,56 @@ function AddStore({ setOpen, position, setPosition, setUserPosition }) {
 const MapComponent = ({ position, zoom, destination }) => {
   const map = useMap();
   const [, setRoutes] = useState([]);
-  //const [activeTab, setActiveTab] = useState(0);
-  const routingControl = useRef();
+  const routingControl = useRef(null);
 
   useEffect(() => {
+    if (!map) return;
+
     if (destination && position) {
-      routingControl.current = L.Routing.control({
-        waypoints: [
-          L.latLng(position[0], position[1]), // <-- Ahora es userPosition si existe
+      // 1. Si el trazador de rutas AÚN NO existe, lo creamos desde cero
+      if (!routingControl.current) {
+        routingControl.current = L.Routing.control({
+          waypoints: [
+            L.latLng(position[0], position[1]), 
+            L.latLng(destination[0], destination[1]),
+          ],
+          routeWhileDragging: true,
+          createMarker: () => null,
+        }).addTo(map);
+
+        routingControl.current.on("routesfound", (e) => {
+          setRoutes(e.routes);
+        });
+
+        // Eventos para evitar bloqueos al hacer scroll en las instrucciones
+        const itineraryContainer = routingControl.current.getContainer();
+        if (itineraryContainer) {
+          itineraryContainer.addEventListener("scroll", (e) => {
+            e.stopPropagation();
+            return false;
+          });
+          itineraryContainer.addEventListener("wheel", (e) => {
+            e.stopPropagation();
+            return false;
+          });
+        }
+      } else {
+        // 2. ¡EL TRUCO MAGISTRAL! Si ya existe, NO lo destruimos, solo cambiamos los puntos.
+        // Esto evita el choque con el servidor externo (XMLHttpRequest)
+        routingControl.current.setWaypoints([
+          L.latLng(position[0], position[1]),
           L.latLng(destination[0], destination[1]),
-        ],
-        routeWhileDragging: true,
-        createMarker: () => null,
-      }).addTo(map);
-
-      routingControl.current.on("routesfound", (e) => {
-        setRoutes(e.routes);
-      });
-
-      const itineraryContainer = routingControl.current.getContainer();
-      itineraryContainer.addEventListener("scroll", (e) => {
-        e.stopPropagation();
-        return false;
-      });
-      itineraryContainer.addEventListener("wheel", (e) => {
-        e.stopPropagation();
-        return false;
-      });
-
-      return () => {
+        ]);
+      }
+    } else {
+      // 3. Si se limpia el destino (ej. le diste al botón "Limpiar Ruta"), lo borramos de forma segura
+      if (routingControl.current) {
         map.removeControl(routingControl.current);
         routingControl.current = null;
-      };
-    } else {
-      routingControl.current = null;
+      }
     }
+    
+    // Eliminamos el return de limpieza agresiva que causaba el fallo
   }, [position, destination, map]);
 
   useEffect(() => {
@@ -139,6 +154,12 @@ const Map = () => {
   const [zoom, setZoom] = useState(13);
 
   const [updateStores, setUpdateStores] = useState(false);
+
+  useEffect(() => {
+    if (state && state.lat && state.lng) {
+      setDestination([state.lat, state.lng]);
+    }
+  }, [state]);
 
   const handleGetAllStores = async () => {
     try {
@@ -206,7 +227,6 @@ const Map = () => {
 
   const closeDrawer = () => {
     setDrawerVisible(false);
-    setSelectedStore(null);
   };
 
   //Search address in map

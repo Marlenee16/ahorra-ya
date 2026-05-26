@@ -16,7 +16,7 @@ const Favorites = () => {
   const [updateStores, setUpdateStores] = useState(false);
 
   // Cambiar el tipo de destination para que coincida con lo que espera StoreOffers
-  const [, setDestination] = useState<[number, number] | null>(null);
+  //const [, setDestination] = useState<[number, number] | null>(null);
 
   //Set selected store and open drawer
   const handleMarkerClick = (store: any) => {
@@ -26,7 +26,6 @@ const Favorites = () => {
 
   const closeDrawer = () => {
     setDrawerVisible(false);
-    setSelectedStore(null);
   };
 
   const handleGetAllStores = async () => {
@@ -50,7 +49,9 @@ const Favorites = () => {
           <p className="text-xl">Tiendas favoritas</p>
         </div>
         <Content className="flex gap-8 p-8 flex-wrap">
-          {stores.map((store) => (
+          {stores
+          .filter((store) => store !== null)
+          .map((store) => (
             <div key={store.idStore} onClick={() => handleMarkerClick(store)}>
               <StoreCard
                 key={store.idStore}
@@ -70,7 +71,7 @@ const Favorites = () => {
           store={selectedStore}
           handleUpdateStores={setUpdateStores}
           showMapButton={true}
-          setDestination={setDestination}
+          //setDestination={setDestination}
         />
       </Layout>
     </Layout>

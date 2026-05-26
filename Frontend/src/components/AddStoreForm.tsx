@@ -71,19 +71,55 @@ const AddStoreForm = ({
   ) => (option?.label ?? "").toLowerCase().includes(input.toLowerCase());
 
   const handleSubmit = async (values: Store) => {
-    //Add selected latitude and longitude
+    // Agregamos latitud y longitud
     values.latitude = latitude;
     values.longitude = longitude;
-    try {
-      const storeID = await createStoreService(token, values);
-      if (image) {
-        await createImageService(token, { file: image, store: storeID });
+    
+   try {
+      const response = await createStoreService(token, values);
+      
+      // 1. REVISIÓN: Vamos a ver exactamente qué te responde Spring Boot
+      console.log("1. Respuesta cruda del servidor al crear tienda:", response);
+
+      // 2. Extracción del ID probando todas las formas posibles en que venga estructurado
+      let cleanId = null;
+      if (response) {
+        if (response.idStore) cleanId = response.idStore;
+        else if (response.data && response.data.idStore) cleanId = response.data.idStore;
+        else if (response.id) cleanId = response.id;
+        else if (response.data && response.data.id) cleanId = response.data.id;
+        else cleanId = response; // Si ya era el número puro
       }
+
+      // 3. Verificamos si logramos purificar el ID antes de mandar la foto
+      console.log("2. ID purificado que se le enviará a la foto:", cleanId);
+
+      if (image && cleanId) {
+        const formData = new FormData();
+        formData.append("file", image); // Adjuntamos el archivo físico
+        formData.append("store", cleanId.toString()); // Adjuntamos el ID como texto
+        
+        // Enviamos el formData en lugar de un objeto normal
+        await createImageService(token, formData);
+        console.log("3. ¡Foto enviada con éxito!");
+      } else {
+        console.log("3. No se mandó la foto. ¿Había imagen?:", !!image, "| ¿Había ID?:", !!cleanId);
+      }
+      // Cerrar y limpiar formulario
       setOpen(false);
       handleUpdateStores(true);
       form.resetFields();
       setImage(null);
-    } catch (error) {}
+      
+    } catch (error) {
+      console.error("¡Error en el flujo de creación!", error);
+      
+      // Cierre seguro por si la tienda de texto sí se guardó en la BD
+      setOpen(false);
+      handleUpdateStores(true);
+      form.resetFields();
+      setImage(null);
+    }
   };
 
   return (

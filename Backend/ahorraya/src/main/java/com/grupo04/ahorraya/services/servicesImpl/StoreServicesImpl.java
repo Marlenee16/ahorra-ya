@@ -6,6 +6,7 @@ import com.grupo04.ahorraya.Repository.MunicipalityRepository;
 import com.grupo04.ahorraya.Repository.OfferRepository;
 import com.grupo04.ahorraya.Repository.StoreRepository;
 import com.grupo04.ahorraya.models.dtos.StoreDTO;
+import com.grupo04.ahorraya.models.dtos.StoreHeatmapDTO;
 import com.grupo04.ahorraya.models.dtos.StoreMapDTO;
 import com.grupo04.ahorraya.models.dtos.StoreUpdateDTO;
 import com.grupo04.ahorraya.models.entities.Departament;
@@ -143,6 +144,11 @@ public class StoreServicesImpl implements StoreServices {
                     imageUrl
             );
         }).toList();
+    }
+
+    @Override
+    public List<StoreHeatmapDTO> getHeatmapData() {
+        return storeRepository.findHeatmapData();
     }
 
     @Override
