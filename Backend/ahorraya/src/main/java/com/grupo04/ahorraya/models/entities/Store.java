@@ -61,6 +61,11 @@ public class Store {
     @JsonIgnore
     private List<Favorite> favorites;
 
+    /*Funcion review por tienda */
+    @OneToMany(mappedBy = "store", fetch = FetchType.LAZY)
+    @JsonIgnore
+    private List<Review> reviews;
+
     @OneToMany(mappedBy = "store", fetch = FetchType.LAZY)
     @JsonIgnore
     private List<Image> images;
