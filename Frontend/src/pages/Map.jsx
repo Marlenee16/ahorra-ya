@@ -83,7 +83,7 @@ const MapComponent = ({ position, zoom, destination }) => {
     if (!map) return;
 
     if (destination && position) {
-      // 1. Si el trazador de rutas AÚN NO existe, lo creamos desde cero
+
       if (!routingControl.current) {
         routingControl.current = L.Routing.control({
           waypoints: [
@@ -111,22 +111,21 @@ const MapComponent = ({ position, zoom, destination }) => {
           });
         }
       } else {
-        // 2. ¡EL TRUCO MAGISTRAL! Si ya existe, NO lo destruimos, solo cambiamos los puntos.
-        // Esto evita el choque con el servidor externo (XMLHttpRequest)
+
         routingControl.current.setWaypoints([
           L.latLng(position[0], position[1]),
           L.latLng(destination[0], destination[1]),
         ]);
       }
     } else {
-      // 3. Si se limpia el destino (ej. le diste al botón "Limpiar Ruta"), lo borramos de forma segura
+
       if (routingControl.current) {
         map.removeControl(routingControl.current);
         routingControl.current = null;
       }
     }
     
-    // Eliminamos el return de limpieza agresiva que causaba el fallo
+  
   }, [position, destination, map]);
 
   useEffect(() => {
@@ -142,9 +141,9 @@ const Map = () => {
   const state = useLocation().state;
   const token = localStorage.getItem("token");
 
-  const [position, setPosition] = useState([13.7035233, -89.2116845]); // Posición inicial
-  const [userPosition, setUserPosition] = useState(null); // Posición del usuario en tiempo real
-  const [destination, setDestination] = useState(null); // Coordenadas del destino
+  const [position, setPosition] = useState([13.7035233, -89.2116845]); 
+  const [userPosition, setUserPosition] = useState(null); 
+  const [destination, setDestination] = useState(null); 
   const [openStoreForm, setOpenStoreForm] = useState(false);
   const [selectedPosition, setSelectedPosition] = useState(position);
   const [stores, setStores] = useState([]);
@@ -176,19 +175,19 @@ const Map = () => {
     // eslint-disable-next-line
   }, [updateStores]);
 
-  // Obtener la posición inicial y rastrear la posición en tiempo real
+
   useEffect(() => {
     if (state?.location) {
       const [lat, lng] = state.location.split(",");
       setPosition([lat, lng]);
       setZoom(16);
     } else {
-      // Obtener la posición inicial con alta precisión
+
       navigator.geolocation.getCurrentPosition(
         (position) => {
           const { latitude, longitude } = position.coords;
-          setPosition([latitude, longitude]); // Actualiza la posición inicial
-          setUserPosition([latitude, longitude]); // Actualiza la posición del usuario
+          setPosition([latitude, longitude]); 
+          setUserPosition([latitude, longitude]); 
         },
         (error) => {
           console.error("Error obteniendo la posición:", error);
@@ -196,19 +195,19 @@ const Map = () => {
             "No se pudo obtener tu ubicación. Por favor, verifica los permisos."
           );
         },
-        { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 } // Configuración para mayor precisión
+        { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 } 
       );
 
-      // Rastrear la posición en tiempo real con alta precisión
+
       const watcher = navigator.geolocation.watchPosition(
         (position) => {
           const { latitude, longitude } = position.coords;
-          setUserPosition([latitude, longitude]); // Actualiza la posición en tiempo real
+          setUserPosition([latitude, longitude]); 
         },
         (error) => {
           console.error("Error rastreando la posición:", error);
         },
-        { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 } // Configuración para mayor precisión
+        { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 } 
       );
 
       // Limpia el watcher al desmontar el componente
@@ -276,7 +275,7 @@ const Map = () => {
             url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
           />
           <MapComponent
-            position={userPosition || position} // Usa userPosition si existe, sino la posición inicial
+            position={userPosition || position} 
             zoom={zoom}
             destination={destination}
           />
@@ -284,7 +283,7 @@ const Map = () => {
             setOpen={setOpenStoreForm}
             setPosition={setSelectedPosition}
             position={selectedPosition}
-            setUserPosition={setUserPosition} // <-- Añade esto
+            setUserPosition={setUserPosition} 
           />
           {stores.map((store) => (
             <Marker
@@ -301,8 +300,8 @@ const Map = () => {
             onClose={closeDrawer}
             store={selectedStore}
             handleUpdateStores={setUpdateStores}
-            showMapButton={true} // Asegúrate de que esta propiedad esté configurada
-            setDestination={setDestination} // Pasa la función setDestination aquí
+            showMapButton={true} 
+            setDestination={setDestination} 
           />
           {/* Marker para la posición del usuario */}
           {userPosition && (

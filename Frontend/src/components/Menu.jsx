@@ -46,7 +46,6 @@ const SideMenu = () => {
     setIsOpen(false);
   };
 
-  // Contenido del menú (reutilizable)
   const MenuContent = () => (
     <>
       <div className="flex flex-col justify-between h-full">
