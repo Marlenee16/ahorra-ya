@@ -157,8 +157,8 @@ const Map = () => {
 
   const [updateStores, setUpdateStores] = useState(false);
 
-  const [heatmapData, setHeatmapData] = useState([]); // El estado que te hacía falta
-  const [showHeatmap, setShowHeatmap] = useState(false); // El switch para encenderlo/apagarlo
+  const [heatmapData, setHeatmapData] = useState([]); 
+  const [showHeatmap, setShowHeatmap] = useState(false); 
 
   useEffect(() => {
     if (state && state.lat && state.lng) {
@@ -173,23 +173,38 @@ const Map = () => {
     } catch (error) {}
   };
 
-  useEffect(() => {
-    const fetchHeatmapData = async () => {
-      try {
-        // 2. Llamada limpia a la API real pasándole tu token de sesión
-        const response = await getHeatmapDataService(token);
-        
-        // 3. Guardamos los datos de la BD directamente en el estado
-        setHeatmapData(response); 
-      } catch (error) {
-        console.error("Error cargando densidad comercial real:", error);
-      }
-    };
-  
-    if (token) {
-      fetchHeatmapData();
+  // 🌟 FUNCIÓN ENCAPSULADA PARA ACTUALIZACIÓN SÍNCRONA DE MAPAS DE CALOR
+  const fetchHeatmapData = async () => {
+    if (!token) return;
+    try {
+      const response = await getHeatmapDataService(token);
+      setHeatmapData(response); 
+    } catch (error) {
+      console.error("Error cargando densidad comercial real:", error);
     }
+  };
+
+  // 🌟 CONFIGURACIÓN DEL POLLING: Sincronización automática de fondo cada 15 segundos
+  useEffect(() => {
+    if (token) {
+      fetchHeatmapData(); // Consulta inmediata al montar
+
+      const interval = setInterval(() => {
+        fetchHeatmapData(); // Consulta en segundo plano para capturar nuevas ofertas
+      }, 15000); // 15000 ms = 15 segundos
+
+      return () => clearInterval(interval); // Limpieza reactiva al salir del mapa
+    }
+    // eslint-disable-next-line
   }, [token]);
+
+  // 🌟 DISPARADOR REACITVO DIRECTO AL PRESIONAR EL SWITCH DE CALOR
+  const handleToggleHeatmap = () => {
+    if (!showHeatmap) {
+      fetchHeatmapData(); // Si se va a encender, fuerza la sincronización inmediata con PostgreSQL
+    }
+    setShowHeatmap(!showHeatmap);
+  };
 
   useEffect(() => {
     if (stores) {
@@ -214,7 +229,7 @@ const Map = () => {
           setUserPosition([latitude, longitude]); // Actualiza la posición del usuario
         },
         (error) => {
-          console.error("Error obteniendo la posición:", error);
+          console.error("Error obtuvo la posición:", error);
           alert(
             "No se pudo obtener tu ubicación. Por favor, verifica los permisos."
           );
@@ -298,19 +313,8 @@ const Map = () => {
             attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
             url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
           />
-          <HeatmapLayer points={heatmapData} isVisible={showHeatmap} />
-          <MapComponent
-            position={userPosition || position} // Usa userPosition si existe, sino la posición inicial
-            zoom={zoom}
-            destination={destination}
-          />
-          <AddStore
-            setOpen={setOpenStoreForm}
-            setPosition={setSelectedPosition}
-            position={selectedPosition}
-            setUserPosition={setUserPosition} // <-- Añade esto
-          />
-          {stores.map((store) => (
+          {/* Se ocultan los marcadores vectoriales cuando el heatmap está encendido para limpiar la UI */}
+          {!showHeatmap && stores.map((store) => (
             <Marker
               key={store.storeId}
               position={[store.latitude, store.longuitude]}
@@ -320,13 +324,28 @@ const Map = () => {
               }}
             />
           ))}
+          
+          <HeatmapLayer points={heatmapData} isVisible={showHeatmap} />
+          
+          <MapComponent
+            position={userPosition || position} 
+            zoom={zoom}
+            destination={destination}
+          />
+          <AddStore
+            setOpen={setOpenStoreForm}
+            setPosition={setSelectedPosition}
+            position={selectedPosition}
+            setUserPosition={setUserPosition} 
+          />
+          
           <StoreOffers
             visible={drawerVisible}
             onClose={closeDrawer}
             store={selectedStore}
             handleUpdateStores={setUpdateStores}
-            showMapButton={true} // Asegúrate de que esta propiedad esté configurada
-            setDestination={setDestination} // Pasa la función setDestination aquí
+            showMapButton={true} 
+            setDestination={setDestination} 
           />
           {/* Marker para la posición del usuario */}
           {userPosition && (
@@ -334,15 +353,6 @@ const Map = () => {
               <Popup>Tu posición actual</Popup>
             </Marker>
           )}
-          {/* Botón para limpiar la ruta */}
-          <div className="absolute bottom-5 left-5 z-[500]">
-            <button
-              className="bg-red-500 text-white p-3 rounded-md shadow-md"
-              onClick={clearRoute}
-            >
-              Limpiar Ruta
-            </button>
-          </div>
 
           <div className="absolute bottom-5 left-5 z-[500] flex flex-wrap gap-3">
             <button
@@ -352,9 +362,9 @@ const Map = () => {
               Limpiar Ruta
             </button>
             
-            {/* 🏁 El botón que activa el estado usando 'showHeatmap' y 'setShowHeatmap' */}
+            {/* 🏁 CONTROLADOR ASOCIADO AL EVENTO REACTIVO DE ACTUALIZACIÓN */}
             <button
-              onClick={() => setShowHeatmap(!showHeatmap)}
+              onClick={handleToggleHeatmap}
               className={`p-3 rounded-md shadow-md text-white font-medium transition-all ${
                 showHeatmap 
                   ? "bg-gradient-to-br from-red-600 to-orange hover:opacity-95" 

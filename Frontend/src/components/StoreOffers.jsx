@@ -16,13 +16,14 @@ import {
   deleteFavoriteService,
   getOneFavoriteService,
 } from "../api/favorites";
-import { useNavigate } from "react-router-dom";
+//import { useNavigate } from "react-router-dom";
 import { getStoreImage } from "../api/images";
 import "../assets/style/AntDesignCustom.css";
 import { SlOptions } from "react-icons/sl";
 import { AiOutlineEdit } from "react-icons/ai";
 import { deleteStore } from "../api/stores";
 import EditStoreForm from "./EditStoreForm";
+import StoreReviews from "./StoreReviews";
 
 /**
  * @typedef {function([number, number]): void} SetDestinationFunction
@@ -37,7 +38,7 @@ const StoreOffers = ({
   setDestination, // Recibe la función para actualizar el destino
 }) => {
   const token = localStorage.getItem("token");
-  const navigate = useNavigate();
+  //const navigate = useNavigate();
   const [offersData, setOffersData] = useState([]);
   const [openOfferForm, setOpenOfferForm] = useState(false);
   const [updateOffers, setUpdateOffers] = useState();
@@ -45,34 +46,17 @@ const StoreOffers = ({
   const [image, setImage] = useState();
   const [open, setOpen] = useState(false);
   const [openEditForm, setOpenEditForm] = useState(false);
-  
+  const [ratingInfo, setRatingInfo] = useState({ average: "0.0", count: 0 });
 
-const fetchImage = async () => {
-  setImage(null);
+  const handleReviewsChange = (average, count) => {
+    setRatingInfo({ average, count });
+  };
+
+  const fetchImage = async () => {
     try {
       const imageURL = await getStoreImage(token, store.idStore);
-      
-      if (!imageURL) {
-        setImage(null);
-        return;
-      }
-
-      // Si es un Blob (memoria temporal) o Base64, NO lo tocamos
-      if (typeof imageURL === 'string' && (imageURL.startsWith("blob:") || imageURL.startsWith("data:"))) {
-        setImage(imageURL);
-      } 
-      // Si es un enlace normal de internet, le aplicamos el truco de la caché
-      else if (typeof imageURL === 'string' && (imageURL.startsWith("http") || imageURL.startsWith("/"))) {
-        const separator = imageURL.includes("?") ? "&" : "?";
-        setImage(`${imageURL}${separator}t=${new Date().getTime()}`);
-      } 
-      // Para cualquier otro formato extraño
-      else {
-        setImage(imageURL);
-      }
-    } catch (error) {
-      console.error("Error cargando la imagen:", error);
-    }
+      setImage(imageURL);
+    } catch (error) {}
   };
 
   useEffect(() => {
@@ -205,6 +189,15 @@ const fetchImage = async () => {
             <h2 className="text-sm text-secondary-text">
               {store?.departament?.name}, {store?.municipality?.name}
             </h2>
+            {ratingInfo.count > 0 ? (
+              <div className="flex items-center gap-1 mt-1 text-sm font-normal">
+                <span className="text-yellow-500 text-lg">★</span>
+                <span className="font-semibold text-black">{ratingInfo.average}</span>
+                <span className="text-gray-400">({ratingInfo.count} {ratingInfo.count === 1 ? "reseña" : "reseñas"})</span>
+              </div>
+            ) : (
+              <div className="text-xs text-gray-400 mt-1 italic font-normal">Sin calificaciones</div>
+            )}
           </span>
           <FaHeart
             className="cursor-pointer"
@@ -237,23 +230,12 @@ const fetchImage = async () => {
     );
   };
 
-  
-
   const handleRouteToStore = () => {
-if (setDestination && typeof setDestination === 'function') {
-    // Si ya estabas en el mapa, solo actualiza la ruta y cierra la ventana
-    setDestination([store.latitude, store.longuitude]);
-    onClose(); 
-  } else {
-    // Si estabas en Tiendas, te manda al mapa y le pasa las coordenadas en secreto ("state")
-    navigate("/map", {
-      state: { 
-        lat: store.latitude, 
-        lng: store.longuitude 
-      }
-    });
-  }
-};
+    if (setDestination && typeof setDestination === 'function') {
+      setDestination([store.latitude, store.longuitude]); // Actualiza el destino
+    }
+    onClose(); // Cierra el drawer
+  };
 
   return (
     <>
@@ -289,7 +271,7 @@ if (setDestination && typeof setDestination === 'function') {
         </div>
 
         <hr />
-       {image && <Image className="" src={image} alt={store?.name} />}
+        <Image className="" src={image} alt={store?.name} />
         <p className="text-black py-5">{store?.description}</p>
         <p className="pb-5 flex items-center ">
           <LuMapPin className="mr-2" />
@@ -300,21 +282,39 @@ if (setDestination && typeof setDestination === 'function') {
         <Collapse defaultActiveKey={["1"]} ghost items={offers} />
         <hr />
 
-        {offersData.map((offer) => (
-          <OfferCard
-            key={offer.idOffer}
-            id={offer.idOffer}
-            storeId={store?.idStore}
-            category={offer?.category}
-            productName={offer.name}
-            description={offer.description}
-            actualPrice={offer.priceNow}
-            previousPrice={offer.priceBefore}
-            duration={offer.endDate}
-            initDate={offer.initDate}
-            handleUpdateOffers={setUpdateOffers}
-          />
-        ))}
+        <h3 className="font-bold text-black text-lg mb-4">
+          Ofertas disponibles ({offersData.length})
+        </h3>
+        
+        {offersData.length === 0 ? (
+          <p className="text-sm text-gray-400 italic py-4 text-center">
+            No hay ofertas disponibles para esta tienda en este momento.
+          </p>
+        ) : (
+          offersData.map((offer) => (
+            <OfferCard
+              key={offer.idOffer}
+              id={offer.idOffer}
+              storeId={store?.idStore}
+              category={offer?.category}
+              productName={offer.name}
+              description={offer.description}
+              actualPrice={offer.priceNow}
+              previousPrice={offer.priceBefore}
+              duration={offer.endDate}
+              initDate={offer.initDate}
+              handleUpdateOffers={setUpdateOffers}
+            />
+          ))
+        )}
+
+        <hr className="my-6" />
+
+        <StoreReviews
+          storeId={store?.idStore}
+          token={token}
+          onReviewsChange={handleReviewsChange}
+        />
       </Drawer>
       <Modal
         title="Confirmación"
