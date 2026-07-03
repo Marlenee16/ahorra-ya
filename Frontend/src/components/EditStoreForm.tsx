@@ -19,6 +19,7 @@ type EditStoreFormProps = {
     store: any;
     latitude: number;
     longitude: number;
+    onImageUpdated?: () => void;
 };
 
 
@@ -30,6 +31,7 @@ const EditStoreForm = ({
     store,
     latitude,
     longitude,
+    onImageUpdated,
 }: EditStoreFormProps) => {
     const token = localStorage.getItem("token");
 
@@ -104,6 +106,7 @@ const handleSubmit = async (values: Store) => {
             try {
                 await handleStoreImage(token, store.idStore, image);
                 // No mostrar toast aquí porque handleStoreImage ya lo maneja
+                onImageUpdated?.();
             } catch (imageError) {
                 console.error("Error with image:", imageError);
                 // handleStoreImage ya muestra el toast de error

@@ -225,6 +225,7 @@ const StoreOffers = ({
           store={store}
           latitude={store?.latitude}
           longitude={store?.longuitude}
+          onImageUpdated={fetchImage}
         />
       </div>
     );
