@@ -112,7 +112,7 @@ const SideMenu = () => {
       {isMobile && (
         <button
           onClick={toggleMenu}
-          className="fixed top-4 left-4 z-50 bg-gradient-to-br from-orange to-pink dark:from-gray-800 dark:to-gray-800 p-3 rounded-lg shadow-lg text-white hover:opacity-90 transition-opacity"
+          className="fixed top-4 left-4 z-[1100] bg-gradient-to-br from-orange to-pink dark:from-gray-800 dark:to-gray-800 p-3 rounded-lg shadow-lg text-white hover:opacity-90 transition-opacity"
           aria-label="Menú"
         >
           {isOpen ? <MdClose size={24} /> : <MdMenu size={24} />}
@@ -121,7 +121,7 @@ const SideMenu = () => {
 
       {isMobile && isOpen && (
         <div
-          className="fixed inset-0 bg-black/50 z-40 transition-opacity duration-300"
+          className="fixed inset-0 bg-black/50 z-[1090] transition-opacity duration-300"
           onClick={closeMenu}
         />
       )}
@@ -129,7 +129,7 @@ const SideMenu = () => {
       <div
         className={`
           fixed top-0 left-0 h-screen bg-gradient-to-br from-orange to-pink dark:from-gray-800 dark:to-gray-800 text-white
-          transition-all duration-300 ease-in-out z-50
+          transition-all duration-300 ease-in-out z-[1095]
           ${isMobile 
             ? `${isOpen ? 'w-72 translate-x-0' : 'w-72 -translate-x-full'} shadow-2xl` 
             : 'w-64 translate-x-0 shadow-lg'}
@@ -140,8 +140,9 @@ const SideMenu = () => {
         </div>
       </div>
 
-      {/* Espaciado para el contenido principal */}
-      <div className={!isMobile ? "ml-32" : ""} />
+      <div className="hidden md:block md:w-64 flex-shrink-0" />
+
+      {isMobile && <div className="h-20 md:hidden" />}
     </>
   );
 };

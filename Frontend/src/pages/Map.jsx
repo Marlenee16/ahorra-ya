@@ -257,7 +257,7 @@ const Map = () => {
         longitude={selectedPosition.lng}
       />
       <SideMenu />
-      <Layout className="ml-52">
+      <Layout >
         <MapContainer center={position} zoom={zoom} style={{ height: "100vh" }}>
           <div className="absolute z-[500] mt-5 ml-20 w-10/12 flex gap-4">
             <Input

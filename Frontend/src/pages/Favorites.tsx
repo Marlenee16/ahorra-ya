@@ -15,9 +15,6 @@ const Favorites = () => {
   const [selectedStore, setSelectedStore] = useState(null);
   const [updateStores, setUpdateStores] = useState(false);
 
-  // Cambiar el tipo de destination para que coincida con lo que espera StoreOffers
-  //const [, setDestination] = useState<[number, number] | null>(null);
-
   //Set selected store and open drawer
   const handleMarkerClick = (store: any) => {
     setSelectedStore(store);
@@ -44,7 +41,7 @@ const Favorites = () => {
   return (
     <Layout className="min-h-screen flex flex-row text-bg-dark-blue dark:text-white">
       <SideMenu />
-      <Layout className="ml-52">
+      <Layout>
         <div className="bg-white dark:bg-gray-800 p-6">
           <p className="text-xl">Tiendas favoritas</p>
         </div>
@@ -75,6 +72,8 @@ const Favorites = () => {
         />
       </Layout>
     </Layout>
+
+    
   );
 };
 

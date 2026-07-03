@@ -128,7 +128,7 @@ const Stores = () => {
   return (
     <Layout className="min-h-screen flex flex-row text-bg-dark-blue dark:text-white">
       <SideMenu />
-      <Layout className="ml-52">
+      <Layout>
         <div className="bg-white dark:bg-gray-800 p-6">
           <p className="text-xl">Tiendas</p>
         </div>
