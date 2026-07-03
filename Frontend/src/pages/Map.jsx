@@ -24,6 +24,8 @@ import { useLocation } from "react-router-dom";
 import L from "leaflet";
 import "leaflet-routing-machine";
 import "./Map.css";
+import { getHeatmapDataService } from "../api/heatmap";
+import HeatmapLayer from "../pages/Heatmap";
 
 //Selected location icon
 const icon = new Icon({
@@ -155,6 +157,9 @@ const Map = () => {
 
   const [updateStores, setUpdateStores] = useState(false);
 
+  const [heatmapData, setHeatmapData] = useState([]); // El estado que te hacía falta
+  const [showHeatmap, setShowHeatmap] = useState(false); // El switch para encenderlo/apagarlo
+
   useEffect(() => {
     if (state && state.lat && state.lng) {
       setDestination([state.lat, state.lng]);
@@ -167,6 +172,24 @@ const Map = () => {
       setStores(data);
     } catch (error) {}
   };
+
+  useEffect(() => {
+    const fetchHeatmapData = async () => {
+      try {
+        // 2. Llamada limpia a la API real pasándole tu token de sesión
+        const response = await getHeatmapDataService(token);
+        
+        // 3. Guardamos los datos de la BD directamente en el estado
+        setHeatmapData(response); 
+      } catch (error) {
+        console.error("Error cargando densidad comercial real:", error);
+      }
+    };
+  
+    if (token) {
+      fetchHeatmapData();
+    }
+  }, [token]);
 
   useEffect(() => {
     if (stores) {
@@ -247,7 +270,7 @@ const Map = () => {
   };
 
   return (
-    <Layout className="min-h-screen flex flex-row text-bg-dark-blue dark:text-white">
+    <Layout className="min-h-screen flex w-full flex-col md:flex-row text-bg-dark-blue dark:text-white">
       <ToastContainer />
       <AddStoreForm
         open={openStoreForm}
@@ -257,7 +280,7 @@ const Map = () => {
         longitude={selectedPosition.lng}
       />
       <SideMenu />
-      <Layout className="ml-52">
+      <Layout className="w-full pl-0 md:pl-64">
         <MapContainer center={position} zoom={zoom} style={{ height: "100vh" }}>
           <div className="absolute z-[500] mt-5 ml-20 w-10/12 flex gap-4">
             <Input
@@ -275,6 +298,7 @@ const Map = () => {
             attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
             url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
           />
+          <HeatmapLayer points={heatmapData} isVisible={showHeatmap} />
           <MapComponent
             position={userPosition || position} // Usa userPosition si existe, sino la posición inicial
             zoom={zoom}
@@ -317,6 +341,27 @@ const Map = () => {
               onClick={clearRoute}
             >
               Limpiar Ruta
+            </button>
+          </div>
+
+          <div className="absolute bottom-5 left-5 z-[500] flex flex-wrap gap-3">
+            <button
+              className="bg-red-500 text-white p-3 rounded-md shadow-md hover:bg-red-600 transition-colors font-medium"
+              onClick={clearRoute}
+            >
+              Limpiar Ruta
+            </button>
+            
+            {/* 🏁 El botón que activa el estado usando 'showHeatmap' y 'setShowHeatmap' */}
+            <button
+              onClick={() => setShowHeatmap(!showHeatmap)}
+              className={`p-3 rounded-md shadow-md text-white font-medium transition-all ${
+                showHeatmap 
+                  ? "bg-gradient-to-br from-red-600 to-orange hover:opacity-95" 
+                  : "bg-slate-700 hover:bg-slate-600"
+              }`}
+            >
+              {showHeatmap ? "Ver Tiendas 📍" : "Ver Zonas de Descuento 🔥"}
             </button>
           </div>
         </MapContainer>
