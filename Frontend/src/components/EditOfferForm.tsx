@@ -52,6 +52,9 @@ const EditOfferForm = ({
   ) => (option?.label ?? "").toLowerCase().includes(input.toLowerCase());
 
 const handleSubmit = async (values: any) => {
+    if (!values.initDate || !values.endDate) {
+      return;
+    }
     values.idOffer = offer?.id;
     values.active = true;
     values.initDate = values.initDate.format("YYYY-MM-DD");
@@ -162,6 +165,12 @@ const handleSubmit = async (values: any) => {
               label="Inicio de la oferta"
               name="initDate"
               className="w-1/2"
+              rules={[
+                {
+                  required: true,
+                  message: "Por favor seleccione la fecha de inicio",
+                },
+              ]}
             >
               <DatePicker
                 style={{ width: "100%" }}
@@ -172,11 +181,25 @@ const handleSubmit = async (values: any) => {
               label="Fin de la oferta"
               name="endDate"
               className="w-1/2"
+              dependencies={["initDate"]}
               rules={[
                 {
                   required: true,
                   message: "Por favor el fin de la oferta",
                 },
+                ({ getFieldValue }) => ({
+                  validator(_, value) {
+                    const init = getFieldValue("initDate");
+                    if (!value || !init || !value.isBefore(init, "day")) {
+                      return Promise.resolve();
+                    }
+                    return Promise.reject(
+                      new Error(
+                        "La fecha de fin no puede ser anterior a la de inicio"
+                      )
+                    );
+                  },
+                }),
               ]}
             >
               <DatePicker
