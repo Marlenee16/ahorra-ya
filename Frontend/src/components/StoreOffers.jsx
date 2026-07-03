@@ -16,7 +16,7 @@ import {
   deleteFavoriteService,
   getOneFavoriteService,
 } from "../api/favorites";
-import { useNavigate } from "react-router-dom";
+//import { useNavigate } from "react-router-dom";
 import { getStoreImage } from "../api/images";
 import "../assets/style/AntDesignCustom.css";
 import { SlOptions } from "react-icons/sl";
@@ -38,7 +38,7 @@ const StoreOffers = ({
   setDestination, // Recibe la función para actualizar el destino
 }) => {
   const token = localStorage.getItem("token");
-  const navigate = useNavigate();
+  //const navigate = useNavigate();
   const [offersData, setOffersData] = useState([]);
   const [openOfferForm, setOpenOfferForm] = useState(false);
   const [updateOffers, setUpdateOffers] = useState();
@@ -46,39 +46,17 @@ const StoreOffers = ({
   const [image, setImage] = useState();
   const [open, setOpen] = useState(false);
   const [openEditForm, setOpenEditForm] = useState(false);
-  
   const [ratingInfo, setRatingInfo] = useState({ average: "0.0", count: 0 });
 
   const handleReviewsChange = (average, count) => {
     setRatingInfo({ average, count });
   };
 
-const fetchImage = async () => {
-  setImage(null);
+  const fetchImage = async () => {
     try {
       const imageURL = await getStoreImage(token, store.idStore);
-      
-      if (!imageURL) {
-        setImage(null);
-        return;
-      }
-
-      // Si es un Blob (memoria temporal) o Base64, NO lo tocamos
-      if (typeof imageURL === 'string' && (imageURL.startsWith("blob:") || imageURL.startsWith("data:"))) {
-        setImage(imageURL);
-      } 
-      // Si es un enlace normal de internet, le aplicamos el truco de la caché
-      else if (typeof imageURL === 'string' && (imageURL.startsWith("http") || imageURL.startsWith("/"))) {
-        const separator = imageURL.includes("?") ? "&" : "?";
-        setImage(`${imageURL}${separator}t=${new Date().getTime()}`);
-      } 
-      // Para cualquier otro formato extraño
-      else {
-        setImage(imageURL);
-      }
-    } catch (error) {
-      console.error("Error cargando la imagen:", error);
-    }
+      setImage(imageURL);
+    } catch (error) {}
   };
 
   useEffect(() => {
@@ -252,23 +230,12 @@ const fetchImage = async () => {
     );
   };
 
-  
-
   const handleRouteToStore = () => {
-if (setDestination && typeof setDestination === 'function') {
-    // Si ya estabas en el mapa, solo actualiza la ruta y cierra la ventana
-    setDestination([store.latitude, store.longuitude]);
-    onClose(); 
-  } else {
-    // Si estabas en Tiendas, te manda al mapa y le pasa las coordenadas en secreto ("state")
-    navigate("/map", {
-      state: { 
-        lat: store.latitude, 
-        lng: store.longuitude 
-      }
-    });
-  }
-};
+    if (setDestination && typeof setDestination === 'function') {
+      setDestination([store.latitude, store.longuitude]); // Actualiza el destino
+    }
+    onClose(); // Cierra el drawer
+  };
 
   return (
     <>
@@ -304,7 +271,7 @@ if (setDestination && typeof setDestination === 'function') {
         </div>
 
         <hr />
-       {image && <Image className="" src={image} alt={store?.name} />}
+        <Image className="" src={image} alt={store?.name} />
         <p className="text-black py-5">{store?.description}</p>
         <p className="pb-5 flex items-center ">
           <LuMapPin className="mr-2" />
