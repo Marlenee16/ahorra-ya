@@ -23,6 +23,7 @@ import { SlOptions } from "react-icons/sl";
 import { AiOutlineEdit } from "react-icons/ai";
 import { deleteStore } from "../api/stores";
 import EditStoreForm from "./EditStoreForm";
+import StoreReviews from "./StoreReviews";
 
 /**
  * @typedef {function([number, number]): void} SetDestinationFunction
@@ -46,6 +47,11 @@ const StoreOffers = ({
   const [open, setOpen] = useState(false);
   const [openEditForm, setOpenEditForm] = useState(false);
   
+  const [ratingInfo, setRatingInfo] = useState({ average: "0.0", count: 0 });
+
+  const handleReviewsChange = (average, count) => {
+    setRatingInfo({ average, count });
+  };
 
 const fetchImage = async () => {
   setImage(null);
@@ -205,6 +211,15 @@ const fetchImage = async () => {
             <h2 className="text-sm text-secondary-text">
               {store?.departament?.name}, {store?.municipality?.name}
             </h2>
+            {ratingInfo.count > 0 ? (
+              <div className="flex items-center gap-1 mt-1 text-sm font-normal">
+                <span className="text-yellow-500 text-lg">★</span>
+                <span className="font-semibold text-black">{ratingInfo.average}</span>
+                <span className="text-gray-400">({ratingInfo.count} {ratingInfo.count === 1 ? "reseña" : "reseñas"})</span>
+              </div>
+            ) : (
+              <div className="text-xs text-gray-400 mt-1 italic font-normal">Sin calificaciones</div>
+            )}
           </span>
           <FaHeart
             className="cursor-pointer"
@@ -300,21 +315,39 @@ if (setDestination && typeof setDestination === 'function') {
         <Collapse defaultActiveKey={["1"]} ghost items={offers} />
         <hr />
 
-        {offersData.map((offer) => (
-          <OfferCard
-            key={offer.idOffer}
-            id={offer.idOffer}
-            storeId={store?.idStore}
-            category={offer?.category}
-            productName={offer.name}
-            description={offer.description}
-            actualPrice={offer.priceNow}
-            previousPrice={offer.priceBefore}
-            duration={offer.endDate}
-            initDate={offer.initDate}
-            handleUpdateOffers={setUpdateOffers}
-          />
-        ))}
+        <h3 className="font-bold text-black text-lg mb-4">
+          Ofertas disponibles ({offersData.length})
+        </h3>
+        
+        {offersData.length === 0 ? (
+          <p className="text-sm text-gray-400 italic py-4 text-center">
+            No hay ofertas disponibles para esta tienda en este momento.
+          </p>
+        ) : (
+          offersData.map((offer) => (
+            <OfferCard
+              key={offer.idOffer}
+              id={offer.idOffer}
+              storeId={store?.idStore}
+              category={offer?.category}
+              productName={offer.name}
+              description={offer.description}
+              actualPrice={offer.priceNow}
+              previousPrice={offer.priceBefore}
+              duration={offer.endDate}
+              initDate={offer.initDate}
+              handleUpdateOffers={setUpdateOffers}
+            />
+          ))
+        )}
+
+        <hr className="my-6" />
+
+        <StoreReviews
+          storeId={store?.idStore}
+          token={token}
+          onReviewsChange={handleReviewsChange}
+        />
       </Drawer>
       <Modal
         title="Confirmación"
