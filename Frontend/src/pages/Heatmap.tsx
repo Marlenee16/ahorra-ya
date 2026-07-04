@@ -14,26 +14,37 @@ interface Point {
   offerCount: number;
 }
 
-const HeatmapLayer = ({ points, isVisible }: { points: Point[]; isVisible: boolean }) => {
+interface Store {
+  storeId: number;
+  name: string;
+  latitude: number;
+  longuitude: number;
+}
+
+interface HeatmapLayerProps {
+  points: Point[];
+  isVisible: boolean;
+  stores: Store[];
+  onStoreClick: (store: Store) => void; // 🌟 Nueva prop para comunicar el clic al Map.jsx
+}
+
+const HeatmapLayer = ({ points, isVisible, stores, onStoreClick }: HeatmapLayerProps) => {
   const map = useMap();
 
   useEffect(() => {
-    // Validación de entrada: si el switch está apagado o no hay datos, se frena el efecto
     if (!map || !points || points.length === 0 || !isVisible) return;
 
-    // 1. FILTRADO DEFENSIVO: Limpieza estricta de coordenadas nulas o vacías
+    // 1. FILTRADO DEFENSIVO
     const validPoints = points.filter((p) => p.latitude != null && p.longitude != null);
-    
     if (validPoints.length === 0) return;
 
-    // Generamos la matriz espectral para Leaflet aplicando tu ponderación visual real (* 15)
     const heatPoints: [number, number, number][] = validPoints.map((p) => [
       p.latitude, 
       p.longitude, 
-      p.offerCount * 15 // Multiplicador exclusivo para la intensidad del Canvas de Leaflet
+      p.offerCount * 15 
     ]);
 
-    // 2. INICIALIZACIÓN DE LA CAPA RASTER DE CALOR
+    // 2. INICIALIZACIÓN DE LA CAPA DE CALOR
     const heatLayer = L.heatLayer(heatPoints, {
       radius: 35,
       blur: 15,
@@ -47,54 +58,83 @@ const HeatmapLayer = ({ points, isVisible }: { points: Point[]; isVisible: boole
       }
     }).addTo(map);
 
-    // 🌟 3. CÁLCULO DEL VOLUMEN TOTAL REAL DE OFERTAS
-    // Sumamos el valor real de 'offerCount' de todos los puntos para tener el total global del mapa
-    const totalRealOffers = validPoints.reduce((sum, p) => sum + p.offerCount, 0);
+    const interactiveMarkers: L.CircleMarker[] = [];
 
-    // 🌟 4. BUSCAR EL CLÚSTER CON MAYOR DENSIDAD INDIVIDUAL
-    // Comparamos el valor puro del DTO de Jaime (sin el * 15) para hallar la coordenada máxima real
+    // 3. CREACIÓN DE ÁREAS INTERACTIVAS
+    validPoints.forEach((p) => {
+      // Buscamos qué tiendas coinciden con esta coordenada aproximada
+      const matchingStores = stores.filter(
+        (store) =>
+          Math.abs(store.latitude - p.latitude) < 0.0001 &&
+          Math.abs(store.longuitude - p.longitude) < 0.0001
+      );
+
+      let storesTitle = "Tienda Desconocida";
+      if (matchingStores.length === 1) {
+        storesTitle = matchingStores[0].name;
+      } else if (matchingStores.length > 1) {
+        storesTitle = matchingStores.map(s => s.name).join(" + ");
+      }
+
+      // Creamos el marcador circular invisible para capturar interacciones de la UX
+      const hoverMarker = L.circleMarker([p.latitude, p.longitude], {
+        radius: 25,
+        stroke: false,
+        fillColor: "transparent", 
+        fillOpacity: 0.0     
+      }).addTo(map);
+
+      // Tooltip dinámico al pasar el mouse (hover)
+      hoverMarker.bindTooltip(`
+        <div style="font-family: sans-serif; text-align: center; padding: 6px; min-width: 150px; max-width: 220px;">
+          <strong style="color: #1e3a8a; font-size: 13px; display: block; margin-bottom: 4px; border-bottom: 1px solid #e5e7eb; padding-bottom: 2px; word-break: break-word;">
+            🏪 ${storesTitle}
+          </strong>
+          <span style="font-size: 11px; color: #6b7280; display: block; margin-top: 2px;">Ofertas disponibles:</span>
+          <span style="font-size: 16px; font-weight: 800; color: #ef4444; display: block; margin-top: 1px;">
+            ${p.offerCount} activas
+          </span>
+          <span style="font-size: 9px; color: #9ca3af; display: block; margin-top: 4px; font-style: italic;">
+            🖱️ Clic para ver ofertas
+          </span>
+        </div>
+      `, {
+        direction: "top",    
+        sticky: true,        
+        opacity: 0.98        
+      });
+
+      // 🌟 NUEVO EVENTO: Capturar el clic en la zona de calor
+      hoverMarker.on("click", () => {
+        // Si encontramos una tienda válida en esa coordenada, disparamos el panel
+        if (matchingStores.length > 0) {
+          onStoreClick(matchingStores[0]); // Abre la primera tienda asociada al foco
+        }
+      });
+
+      interactiveMarkers.push(hoverMarker);
+    });
+
+    // 4. DESPLAZAMIENTO INICIAL AL PUNTO MÁXIMO
     const maxConcentrationPoint = validPoints.reduce((max, p) => 
       p.offerCount > max.offerCount ? p : max, 
       validPoints[0]
     );
 
-    let maxInfoMarker: L.Marker | null = null;
-
     if (maxConcentrationPoint) {
-      // Redirección animada de la cámara hacia la coordenada con la concentración más alta
-      map.flyTo(
-        [maxConcentrationPoint.latitude, maxConcentrationPoint.longitude], 
-        16, // Zoom urbano óptimo
-        { animate: true, duration: 1.5 }
-      );
-
-      // Creamos el marcador invisible para abrir el Popup con los datos reales del negocio
-      maxInfoMarker = L.marker([maxConcentrationPoint.latitude, maxConcentrationPoint.longitude], {
-        opacity: 0.0 
-      })
-      .addTo(map)
-      .bindPopup(`
-        <div style="font-family: sans-serif; text-align: center; min-width: 140px; padding: 4px;">
-          <strong style="color: #ef4444; font-size: 13px; display: block; margin-bottom: 4px;">🔥 Máxima Concentración</strong>
-          <span style="font-size: 11px; color: #6b7280;">Ofertas en este foco:</span><br/>
-          <span style="font-size: 20px; font-weight: 800; color: #1f2937; display: block; margin: 2px 0;">
-            ${maxConcentrationPoint.offerCount} 
-          </span>
-          <hr style="border: 0; border-top: 1px solid #e5e7eb; margin: 6px 0;"/>
-          <span style="font-size: 10px; color: #9ca3af;">Total en el mapa de calor: ${totalRealOffers}</span>
-        </div>
-      `, { closeButton: false, autoClose: false })
-      .openPopup();
+      map.flyTo([maxConcentrationPoint.latitude, maxConcentrationPoint.longitude], 15, {
+        animate: true,
+        duration: 1.2
+      });
     }
 
-    // 5. LIMPIEZA DE CAPAS EN MEMORIA (Evita duplicados y Memory Leaks)
     return () => {
       if (map) {
         if (heatLayer) map.removeLayer(heatLayer);
-        if (maxInfoMarker) map.removeLayer(maxInfoMarker);
+        interactiveMarkers.forEach((marker) => map.removeLayer(marker));
       }
     };
-  }, [map, points, isVisible]);
+  }, [map, points, isVisible, stores]);
 
   return null;
 };
