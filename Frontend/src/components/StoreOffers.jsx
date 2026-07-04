@@ -46,11 +46,7 @@ const StoreOffers = ({
   const [image, setImage] = useState();
   const [open, setOpen] = useState(false);
   const [openEditForm, setOpenEditForm] = useState(false);
-  const [ratingInfo, setRatingInfo] = useState({ average: "0.0", count: 0 });
-
-  const handleReviewsChange = (average, count) => {
-    setRatingInfo({ average, count });
-  };
+  
 
   const fetchImage = async () => {
     try {

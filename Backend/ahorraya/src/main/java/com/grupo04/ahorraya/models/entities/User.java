@@ -42,6 +42,12 @@ public class User implements UserDetails {
     @JsonIgnore
     private List<Favorite> favorites;
 
+    /*Funcion review usuario */
+
+    @OneToMany(mappedBy = "user", fetch = FetchType.LAZY)
+    @JsonIgnore
+    private List<Review> reviews;
+
     public User(String username, String password) {
         super();
         this.username = username;
