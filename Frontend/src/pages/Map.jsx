@@ -7,6 +7,7 @@ import {
   Marker,
   Popup,
   TileLayer,
+  Tooltip, 
   useMap,
   useMapEvents,
 } from "react-leaflet";
@@ -26,6 +27,7 @@ import "leaflet-routing-machine";
 import "./Map.css";
 import { getHeatmapDataService } from "../api/heatmap";
 import HeatmapLayer from "../pages/Heatmap";
+import StoreReviews from "../components/StoreReviews"; 
 
 //Selected location icon
 const icon = new Icon({
@@ -47,7 +49,6 @@ function AddStore({ setOpen, position, setPosition, setUserPosition }) {
     },
   });
 
-  // Nueva función para fijar la ubicación del usuario
   const fixUserLocation = () => {
     if (position) {
       setUserPosition([position.lat, position.lng]);
@@ -85,7 +86,6 @@ const MapComponent = ({ position, zoom, destination }) => {
     if (!map) return;
 
     if (destination && position) {
-      // 1. Si el trazador de rutas AÚN NO existe, lo creamos desde cero
       if (!routingControl.current) {
         routingControl.current = L.Routing.control({
           waypoints: [
@@ -100,7 +100,6 @@ const MapComponent = ({ position, zoom, destination }) => {
           setRoutes(e.routes);
         });
 
-        // Eventos para evitar bloqueos al hacer scroll en las instrucciones
         const itineraryContainer = routingControl.current.getContainer();
         if (itineraryContainer) {
           itineraryContainer.addEventListener("scroll", (e) => {
@@ -113,22 +112,17 @@ const MapComponent = ({ position, zoom, destination }) => {
           });
         }
       } else {
-        // 2. ¡EL TRUCO MAGISTRAL! Si ya existe, NO lo destruimos, solo cambiamos los puntos.
-        // Esto evita el choque con el servidor externo (XMLHttpRequest)
         routingControl.current.setWaypoints([
           L.latLng(position[0], position[1]),
           L.latLng(destination[0], destination[1]),
         ]);
       }
     } else {
-      // 3. Si se limpia el destino (ej. le diste al botón "Limpiar Ruta"), lo borramos de forma segura
       if (routingControl.current) {
         map.removeControl(routingControl.current);
         routingControl.current = null;
       }
     }
-    
-    // Eliminamos el return de limpieza agresiva que causaba el fallo
   }, [position, destination, map]);
 
   useEffect(() => {
@@ -144,9 +138,9 @@ const Map = () => {
   const state = useLocation().state;
   const token = localStorage.getItem("token");
 
-  const [position, setPosition] = useState([13.7035233, -89.2116845]); // Posición inicial
-  const [userPosition, setUserPosition] = useState(null); // Posición del usuario en tiempo real
-  const [destination, setDestination] = useState(null); // Coordenadas del destino
+  const [position, setPosition] = useState([13.7035233, -89.2116845]); 
+  const [userPosition, setUserPosition] = useState(null); 
+  const [destination, setDestination] = useState(null); 
   const [openStoreForm, setOpenStoreForm] = useState(false);
   const [selectedPosition, setSelectedPosition] = useState(position);
   const [stores, setStores] = useState([]);
@@ -159,6 +153,8 @@ const Map = () => {
 
   const [heatmapData, setHeatmapData] = useState([]); 
   const [showHeatmap, setShowHeatmap] = useState(false); 
+
+  const [storesLiveRatings, setStoresLiveRatings] = useState({});
 
   useEffect(() => {
     if (state && state.lat && state.lng) {
@@ -173,7 +169,6 @@ const Map = () => {
     } catch (error) {}
   };
 
-  // 🌟 FUNCIÓN ENCAPSULADA PARA ACTUALIZACIÓN SÍNCRONA DE MAPAS DE CALOR
   const fetchHeatmapData = async () => {
     if (!token) return;
     try {
@@ -184,24 +179,22 @@ const Map = () => {
     }
   };
 
-  // 🌟 CONFIGURACIÓN DEL POLLING: Sincronización automática de fondo cada 15 segundos
   useEffect(() => {
     if (token) {
-      fetchHeatmapData(); // Consulta inmediata al montar
+      fetchHeatmapData(); 
 
       const interval = setInterval(() => {
-        fetchHeatmapData(); // Consulta en segundo plano para capturar nuevas ofertas
-      }, 15000); // 15000 ms = 15 segundos
+        fetchHeatmapData(); 
+      }, 15000); 
 
-      return () => clearInterval(interval); // Limpieza reactiva al salir del mapa
+      return () => clearInterval(interval); 
     }
     // eslint-disable-next-line
   }, [token]);
 
-  // 🌟 DISPARADOR REACITVO DIRECTO AL PRESIONAR EL SWITCH DE CALOR
   const handleToggleHeatmap = () => {
     if (!showHeatmap) {
-      fetchHeatmapData(); // Si se va a encender, fuerza la sincronización inmediata con PostgreSQL
+      fetchHeatmapData(); 
     }
     setShowHeatmap(!showHeatmap);
   };
@@ -214,19 +207,17 @@ const Map = () => {
     // eslint-disable-next-line
   }, [updateStores]);
 
-  // Obtener la posición inicial y rastrear la posición en tiempo real
   useEffect(() => {
     if (state?.location) {
       const [lat, lng] = state.location.split(",");
       setPosition([lat, lng]);
       setZoom(16);
     } else {
-      // Obtener la posición inicial con alta precisión
       navigator.geolocation.getCurrentPosition(
         (position) => {
           const { latitude, longitude } = position.coords;
-          setPosition([latitude, longitude]); // Actualiza la posición inicial
-          setUserPosition([latitude, longitude]); // Actualiza la posición del usuario
+          setPosition([latitude, longitude]); 
+          setUserPosition([latitude, longitude]); 
         },
         (error) => {
           console.error("Error obtuvo la posición:", error);
@@ -234,22 +225,20 @@ const Map = () => {
             "No se pudo obtener tu ubicación. Por favor, verifica los permisos."
           );
         },
-        { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 } // Configuración para mayor precisión
+        { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 } 
       );
 
-      // Rastrear la posición en tiempo real con alta precisión
       const watcher = navigator.geolocation.watchPosition(
         (position) => {
           const { latitude, longitude } = position.coords;
-          setUserPosition([latitude, longitude]); // Actualiza la posición en tiempo real
+          setUserPosition([latitude, longitude]); // 🌟 Sigue actualizando el pin en background sin afectar la cámara
         },
         (error) => {
           console.error("Error rastreando la posición:", error);
         },
-        { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 } // Configuración para mayor precisión
+        { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 } 
       );
 
-      // Limpia el watcher al desmontar el componente
       return () => {
         navigator.geolocation.clearWatch(watcher);
       };
@@ -257,7 +246,6 @@ const Map = () => {
     // eslint-disable-next-line
   }, []);
 
-  //Select store and open drawer
   const handleMarkerClick = (store) => {
     setSelectedStore(store);
     setDrawerVisible(true);
@@ -267,7 +255,16 @@ const Map = () => {
     setDrawerVisible(false);
   };
 
-  //Search address in map
+  const handleLiveReviewsUpdate = (storeId, average, count) => {
+    setStoresLiveRatings((prev) => {
+      if (prev[storeId]?.average === average && prev[storeId]?.count === count) return prev;
+      return {
+        ...prev,
+        [storeId]: { average, count }
+      };
+    });
+  };
+
   const onSearch = async () => {
     const result = await fetch(
       `https://nominatim.openstreetmap.org/search?q=${address}&format=json&limit=1`
@@ -279,9 +276,8 @@ const Map = () => {
     }
   };
 
-  // Limpia la ruta seleccionada
   const clearRoute = () => {
-    setDestination(null); // Elimina la ruta seleccionada
+    setDestination(null); 
   };
 
   return (
@@ -313,25 +309,78 @@ const Map = () => {
             attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
             url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
           />
-          {/* Se ocultan los marcadores vectoriales cuando el heatmap está encendido para limpiar la UI */}
-          {!showHeatmap && stores.map((store) => (
-            <Marker
-              key={store.storeId}
-              position={[store.latitude, store.longuitude]}
-              icon={storeIcon}
-              eventHandlers={{
-                click: () => handleMarkerClick(store),
-              }}
-            />
-          ))}
           
-          <HeatmapLayer points={heatmapData} isVisible={showHeatmap} />
+          {!showHeatmap && stores.map((store) => {
+            const liveRating = storesLiveRatings[store.idStore] || { 
+              average: store.rating ? String(store.rating) : "0.0", 
+              count: store.reviewCount || 0 
+            };
+            
+            const numericAverage = parseFloat(liveRating.average) || 0.0;
+
+            return (
+              <Marker
+                key={store.storeId || store.idStore}
+                position={[store.latitude, store.longuitude]}
+                icon={storeIcon}
+                eventHandlers={{
+                  click: () => handleMarkerClick(store),
+                }}
+              >
+                <Tooltip 
+                  direction="top" 
+                  offset={[0, -20]} 
+                  sticky={true}
+                  opacity={0.96}
+                >
+                  <div style={{ fontFamily: "sans-serif", padding: "4px", minWidth: "150px", maxWidth: "220px" }}>
+                    <strong style={{ color: "#2563eb", fontSize: "13px", display: "block", marginBottom: "2px" }}>
+                      🏪 {store.name}
+                    </strong>
+
+                    <div style={{ display: "flex", alignItems: "center", gap: "4px", marginBottom: "5px" }}>
+                      <span style={{ color: numericAverage > 0 ? "#f59e0b" : "#9ca3af", fontSize: "14px" }}>
+                        {numericAverage > 0 
+                          ? "★".repeat(Math.round(numericAverage)) + "☆".repeat(5 - Math.round(numericAverage))
+                          : "☆☆☆☆☆"
+                        }
+                      </span>
+                      <span style={{ fontSize: "11px", fontWeight: "bold", color: "#4b5563" }}>
+                        {numericAverage > 0 ? numericAverage.toFixed(1) : "Sin notas"}
+                      </span>
+                      {liveRating.count > 0 && (
+                        <span style={{ fontSize: "10px", color: "#9ca3af" }}>
+                          ({liveRating.count})
+                        </span>
+                      )}
+                    </div>
+
+                    <p style={{ margin: 0, fontSize: "11px", color: "#4b5563", lineHeight: "1.3", wordBreak: "break-word" }}>
+                      {store.description || store.address || "Explora las ofertas disponibles haciendo clic."}
+                    </p>
+                    <span style={{ fontSize: "9px", color: "#9ca3af", display: "block", marginTop: "5px", fontStyle: "italic" }}>
+                      ... ver ofertas y opiniones
+                    </span>
+                  </div>
+                </Tooltip>
+              </Marker>
+            );
+          })}
           
+          <HeatmapLayer 
+            points={heatmapData} 
+            isVisible={showHeatmap} 
+            stores={stores} 
+            onStoreClick={handleMarkerClick} 
+          />
+          
+          {/* 🌟 LA CORRECCIÓN CLAVE AQUÍ: Pasamos estrictamente 'position', no 'userPosition || position' */}
           <MapComponent
-            position={userPosition || position} 
+            position={position} 
             zoom={zoom}
             destination={destination}
           />
+          
           <AddStore
             setOpen={setOpenStoreForm}
             setPosition={setSelectedPosition}
@@ -347,7 +396,17 @@ const Map = () => {
             showMapButton={true} 
             setDestination={setDestination} 
           />
-          {/* Marker para la posición del usuario */}
+          
+          {stores.map((s) => (
+            <div key={`tracker-${s.idStore}-${updateStores}`} style={{ display: "none" }}>
+              <StoreReviews 
+                storeId={s.idStore} 
+                token={token} 
+                onReviewsChange={(avg, cnt) => handleLiveReviewsUpdate(s.idStore, avg, cnt)} 
+              />
+            </div>
+          ))}
+          
           {userPosition && (
             <Marker position={userPosition} icon={icon}>
               <Popup>Tu posición actual</Popup>
@@ -362,7 +421,6 @@ const Map = () => {
               Limpiar Ruta
             </button>
             
-            {/* 🏁 CONTROLADOR ASOCIADO AL EVENTO REACTIVO DE ACTUALIZACIÓN */}
             <button
               onClick={handleToggleHeatmap}
               className={`p-3 rounded-md shadow-md text-white font-medium transition-all ${
