@@ -1,4 +1,6 @@
-# Manual de Usuario - Ahorra Ya
+# 📗 Manual de Usuario — Ahorra YA
+
+> [⬆ README del proyecto](../README.md) · [📘 Documentación Técnica](documentacion-tecnica.md)
 
 Bienvenido al manual de usuario de Ahorra Ya. Este documento le guiará a través de las funcionalidades básicas de la aplicación.
 
