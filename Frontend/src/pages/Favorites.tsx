@@ -6,17 +6,21 @@ import { getAllFavoritesService } from "../api/favorites";
 import { Store } from "../interfaces/Stores";
 import StoreCard from "../components/StoreCard";
 import StoreOffers from "../components/StoreOffers";
+import { useNavigate } from "react-router-dom";
 
 const Favorites = () => {
   const token = localStorage.getItem("token");
+  const navigate = useNavigate();
   const [stores, setStores] = useState<Store[]>([]);
 
   const [drawerVisible, setDrawerVisible] = useState(false);
   const [selectedStore, setSelectedStore] = useState(null);
   const [updateStores, setUpdateStores] = useState(false);
 
-  // Cambiar el tipo de destination para que coincida con lo que espera StoreOffers
-  //const [, setDestination] = useState<[number, number] | null>(null);
+  //Navigate to the map and trace the route to the selected store
+  const handleRouteToStore = ([lat, lng]: [number, number]) => {
+    navigate("/map", { state: { lat, lng } });
+  };
 
   //Set selected store and open drawer
   const handleMarkerClick = (store: any) => {
@@ -32,6 +36,12 @@ const Favorites = () => {
     try {
       const response = await getAllFavoritesService(token);
       setStores(response);
+      // Sincronizar el drawer con los datos frescos de la tienda seleccionada
+      setSelectedStore((prev: any) =>
+        prev
+          ? response.find((s: any) => s && s.idStore === prev.idStore) ?? prev
+          : prev
+      );
     } catch (error) {}
   };
 
@@ -61,6 +71,7 @@ const Favorites = () => {
                 department={store.departament}
                 municipality={store.municipality}
                 address={store.direction}
+                store={store}
               />
             </div>
           ))}
@@ -71,7 +82,7 @@ const Favorites = () => {
           store={selectedStore}
           handleUpdateStores={setUpdateStores}
           showMapButton={true}
-          //setDestination={setDestination}
+          setDestination={handleRouteToStore}
         />
       </Layout>
     </Layout>

@@ -10,19 +10,25 @@ const StoreCard = ({
   department,
   municipality,
   address,
+  store,
 }) => {
   const token = localStorage.getItem("token");
   const [image, setImage] = useState();
 
+  // "store" cambia de referencia cuando la lista se refresca (ej. tras editar),
+  // así la card vuelve a descargar la imagen sin recargar la página
   useEffect(() => {
     const fetchImage = async () => {
       try {
         const imageURL = await getStoreImage(token, id);
-        setImage(imageURL);
+        setImage((prev) => {
+          if (prev) URL.revokeObjectURL(prev);
+          return imageURL;
+        });
       } catch (error) {}
     };
     fetchImage();
-  }, [id, token]);
+  }, [id, token, store]);
 
   return (
     <Card

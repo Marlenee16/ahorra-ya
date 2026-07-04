@@ -13,6 +13,7 @@ import StoreCard from "../components/StoreCard";
 import { Search, MapPin } from "lucide-react";
 import StoreOffers from "../components/StoreOffers";
 import NearbyFilter from "../components/NearbyFilter";
+import { useNavigate } from "react-router-dom";
 
 const items = [
   {
@@ -31,6 +32,7 @@ const items = [
 
 const Stores = () => {
   const token = localStorage.getItem("token");
+  const navigate = useNavigate();
   const [stores, setStores] = useState<Store[]>([]);
   const [allStores, setAllStores] = useState<Store[]>([]); // Guardar todas las tiendas
   const [search, setSearch] = useState("");
@@ -54,12 +56,23 @@ const Stores = () => {
 
   };
 
+  //Navigate to the map and trace the route to the selected store
+  const handleRouteToStore = ([lat, lng]: [number, number]) => {
+    navigate("/map", { state: { lat, lng } });
+  };
+
   const handleGetAllStores = async () => {
     try {
       const response = await getAllStoresService(token);
       setStores(response);
       setAllStores(response); // Guardar copia completa
       setIsNearbyFiltered(false);
+      // Sincronizar el drawer con los datos frescos de la tienda seleccionada
+      setSelectedStore((prev: any) =>
+        prev
+          ? response.find((s: Store) => s.idStore === prev.idStore) ?? prev
+          : prev
+      );
     } catch (error) {}
   };
 
@@ -189,6 +202,7 @@ const Stores = () => {
                   department={store.departament}
                   municipality={store.municipality}
                   address={store.direction}
+                  store={store}
                 />
               </div>
             ))}
@@ -201,6 +215,7 @@ const Stores = () => {
           store={selectedStore}
           handleUpdateStores={setUpdateStores}
           showMapButton={true}
+          setDestination={handleRouteToStore}
         />
 
         <NearbyFilter

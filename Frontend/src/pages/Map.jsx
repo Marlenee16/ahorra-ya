@@ -166,6 +166,10 @@ const Map = () => {
     try {
       const data = await getAllStoresService(token);
       setStores(data);
+      // Sincronizar el drawer con los datos frescos de la tienda seleccionada
+      setSelectedStore((prev) =>
+        prev ? data.find((s) => s.idStore === prev.idStore) ?? prev : prev
+      );
     } catch (error) {}
   };
 
