@@ -117,6 +117,20 @@ try {
               label="Precio anterior"
               name="priceBefore"
               className="w-1/2"
+              rules={[
+                {
+                  required: true,
+                  message: "Por favor ingrese el precio anterior",
+                },
+                {
+                  validator: (_, value) =>
+                    !value || Number(value) > 0
+                      ? Promise.resolve()
+                      : Promise.reject(
+                          new Error("El precio debe ser mayor a 0")
+                        ),
+                },
+              ]}
             >
               <Input type="number" />
             </Form.Item>
@@ -128,6 +142,14 @@ try {
                 {
                   required: true,
                   message: "Por favor ingrese el precio actual",
+                },
+                {
+                  validator: (_, value) =>
+                    !value || Number(value) > 0
+                      ? Promise.resolve()
+                      : Promise.reject(
+                          new Error("El precio debe ser mayor a 0")
+                        ),
                 },
               ]}
             >
@@ -159,7 +181,7 @@ try {
               rules={[
                 {
                   required: true,
-                  message: "Por favor el fin de la oferta",
+                  message: "Por favor seleccione la fecha de fin",
                 },
                 ({ getFieldValue }) => ({
                   validator(_, value) {
@@ -182,7 +204,13 @@ try {
               />
             </Form.Item>
           </span>
-          <Form.Item label="Categoría" name="category">
+          <Form.Item
+            label="Categoría"
+            name="category"
+            rules={[
+              { required: true, message: "Por favor seleccione una categoría" },
+            ]}
+          >
             <Select
               showSearch
               placeholder="Seleccione una categoría"

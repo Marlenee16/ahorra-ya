@@ -125,7 +125,7 @@ const handleSubmit = async (values: Store) => {
 
     return (
         <Modal
-            title="Agregar tienda"
+            title="Editar tienda"
             style={{ top: 40 }}
             width={800}
             open={open}

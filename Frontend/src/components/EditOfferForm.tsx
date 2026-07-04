@@ -99,7 +99,7 @@ const handleSubmit = async (values: any) => {
         priceAfter: offer.priceNow,
         initDate: dayjs(offer.initDate, "YYYY-MM-DD"),
         endDate: dayjs(offer.endDate, "YYYY-MM-DD"),
-        category: offer.category.idCategory, //Set initial value of the category
+        category: offer.category?.idCategory, //Set initial value of the category
       });
     }
   }, [offer, form]);
@@ -143,6 +143,20 @@ const handleSubmit = async (values: any) => {
               label="Precio anterior"
               name="priceBefore"
               className="w-1/2"
+              rules={[
+                {
+                  required: true,
+                  message: "Por favor ingrese el precio anterior",
+                },
+                {
+                  validator: (_, value) =>
+                    !value || Number(value) > 0
+                      ? Promise.resolve()
+                      : Promise.reject(
+                          new Error("El precio debe ser mayor a 0")
+                        ),
+                },
+              ]}
             >
               <Input type="number" />
             </Form.Item>
@@ -154,6 +168,14 @@ const handleSubmit = async (values: any) => {
                 {
                   required: true,
                   message: "Por favor ingrese el precio actual",
+                },
+                {
+                  validator: (_, value) =>
+                    !value || Number(value) > 0
+                      ? Promise.resolve()
+                      : Promise.reject(
+                          new Error("El precio debe ser mayor a 0")
+                        ),
                 },
               ]}
             >
@@ -185,7 +207,7 @@ const handleSubmit = async (values: any) => {
               rules={[
                 {
                   required: true,
-                  message: "Por favor el fin de la oferta",
+                  message: "Por favor seleccione la fecha de fin",
                 },
                 ({ getFieldValue }) => ({
                   validator(_, value) {
@@ -208,7 +230,13 @@ const handleSubmit = async (values: any) => {
               />
             </Form.Item>
           </span>
-          <Form.Item label="Categoría" name="category">
+          <Form.Item
+            label="Categoría"
+            name="category"
+            rules={[
+              { required: true, message: "Por favor seleccione una categoría" },
+            ]}
+          >
             <Select
               showSearch
               placeholder="Seleccione una categoría"
