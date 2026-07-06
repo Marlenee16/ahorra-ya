@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import org.locationtech.jts.geom.Point;
 
 import java.util.List;
 import java.util.UUID;
@@ -29,6 +30,10 @@ public class Store {
 
     @Column(name = "longuitud")
     private Double longuitude;
+
+    @JsonIgnore
+    @Column(name = "ubicacion", columnDefinition = "geography(Point,4326)")
+    private Point ubicacion;
 
     @ManyToOne
     @JoinColumn(name = "id_departamento")

@@ -16,6 +16,10 @@ import com.grupo04.ahorraya.models.entities.Offer;
 import com.grupo04.ahorraya.models.entities.Store;
 import com.grupo04.ahorraya.services.StoreServices;
 import jakarta.transaction.Transactional;
+import org.locationtech.jts.geom.Coordinate;
+import org.locationtech.jts.geom.GeometryFactory;
+import org.locationtech.jts.geom.Point;
+import org.locationtech.jts.geom.PrecisionModel;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -39,6 +43,12 @@ public class StoreServicesImpl implements StoreServices {
     @Autowired
     private ImageRepository imageRepository;
 
+    private static final GeometryFactory geometryFactory = new GeometryFactory(new PrecisionModel(), 4326);
+
+    private Point buildPoint(Double longitude, Double latitude) {
+        return geometryFactory.createPoint(new Coordinate(longitude, latitude));
+    }
+
     @Override
     @Transactional(rollbackOn = Exception.class)
     public UUID saveStore(StoreDTO info) throws Exception {
@@ -55,6 +65,7 @@ public class StoreServicesImpl implements StoreServices {
         Store store = new Store(info.getName(), info.getDescription(), info.getLatitude(),
                 info.getLongitude(), departament, municipality, info.getDirection(), info.getOwnerName(),
                 info.getWebSite(), info.getPhone(), info.getEmail());
+        store.setUbicacion(buildPoint(info.getLongitude(), info.getLatitude()));
         storeRepository.save(store);
         return store.getIdStore();
     }
@@ -92,6 +103,7 @@ public class StoreServicesImpl implements StoreServices {
             store.setDescription(info.getDescription());
             store.setLatitude(info.getLatitude());
             store.setLonguitude(info.getLongitude());
+            store.setUbicacion(buildPoint(info.getLongitude(), info.getLatitude()));
             store.setDepartament(departament);
             store.setMunicipality(municipality);
             store.setDirection(info.getDirection());
